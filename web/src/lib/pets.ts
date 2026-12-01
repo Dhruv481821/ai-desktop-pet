@@ -8,8 +8,9 @@ export interface PetCatalogItem {
   price_inr: number;
   price_usd_cents: number;
   is_free: boolean;
+  is_active?: boolean;
   accent_color: string;
-  preview_image_url: string;
+  preview_image_url: string | null;
   sprite_pack_url?: string | null;
   sort_order: number;
 }
@@ -28,19 +29,19 @@ export const RARITY_META: Record<
     label: "Normal",
     badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/30",
     borderClass: "border-sky-400/25",
-    description: "Everyday desk companions",
+    description: "Everyday desk companions (from ₹69)",
   },
   rare: {
     label: "Rare",
     badgeClass: "bg-violet-500/15 text-violet-300 border-violet-400/30",
     borderClass: "border-violet-400/30",
-    description: "Distinct personalities & themed poses",
+    description: "Distinct personalities & themed poses (₹300+)",
   },
   super_rare: {
     label: "Super Rare",
     badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/40",
     borderClass: "border-amber-400/40",
-    description: "Mythic collector pets with special aura",
+    description: "Mythic collector pets with special aura (₹400+)",
   },
 };
 
@@ -68,7 +69,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 0,
     is_free: true,
     accent_color: "#f59e0b",
-    preview_image_url: "/assets/fox_happy.png",
+    preview_image_url: null,
     sort_order: 2,
   },
   {
@@ -80,7 +81,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 0,
     is_free: true,
     accent_color: "#38bdf8",
-    preview_image_url: "/assets/fox_focused.png",
+    preview_image_url: null,
     sort_order: 3,
   },
   {
@@ -88,11 +89,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Bamboo Panda",
     tagline: "Calm Pomodoro companion for long study marathons.",
     rarity: "normal",
-    price_inr: 29,
-    price_usd_cents: 99,
+    price_inr: 69,
+    price_usd_cents: 149,
     is_free: false,
     accent_color: "#22c55e",
-    preview_image_url: "/assets/fox_happy.png",
+    preview_image_url: null,
     sort_order: 10,
   },
   {
@@ -100,11 +101,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Chill Penguin",
     tagline: "Cool-headed focus partner for late-night builds.",
     rarity: "normal",
-    price_inr: 29,
-    price_usd_cents: 99,
+    price_inr: 79,
+    price_usd_cents: 179,
     is_free: false,
     accent_color: "#06b6d4",
-    preview_image_url: "/assets/fox_focused.png",
+    preview_image_url: null,
     sort_order: 11,
   },
   {
@@ -112,11 +113,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Shiba Inu",
     tagline: "Loyal streak keeper that nudges you off distractions.",
     rarity: "normal",
-    price_inr: 49,
-    price_usd_cents: 149,
+    price_inr: 89,
+    price_usd_cents: 199,
     is_free: false,
     accent_color: "#eab308",
-    preview_image_url: "/assets/fox.png",
+    preview_image_url: null,
     sort_order: 12,
   },
   {
@@ -124,11 +125,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Cloud Bunny",
     tagline: "Soft aesthetic companion for writing & design.",
     rarity: "normal",
-    price_inr: 49,
-    price_usd_cents: 149,
+    price_inr: 99,
+    price_usd_cents: 229,
     is_free: false,
     accent_color: "#ec4899",
-    preview_image_url: "/assets/fox_happy.png",
+    preview_image_url: null,
     sort_order: 13,
   },
   {
@@ -136,11 +137,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Baby Dragon",
     tagline: "Sparks up when you hit consecutive focus goals.",
     rarity: "rare",
-    price_inr: 79,
-    price_usd_cents: 199,
+    price_inr: 349,
+    price_usd_cents: 599,
     is_free: false,
     accent_color: "#ef4444",
-    preview_image_url: "/assets/fox_focused.png",
+    preview_image_url: null,
     sort_order: 20,
   },
   {
@@ -148,11 +149,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Cyber Wolf",
     tagline: "Neon-visor sentinel for hardcore sprint nights.",
     rarity: "rare",
-    price_inr: 99,
-    price_usd_cents: 249,
+    price_inr: 379,
+    price_usd_cents: 649,
     is_free: false,
     accent_color: "#8b5cf6",
-    preview_image_url: "/assets/fox_focused.png",
+    preview_image_url: null,
     sort_order: 21,
   },
   {
@@ -160,11 +161,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Red Panda",
     tagline: "Playful desk acrobat with expressive break reminders.",
     rarity: "rare",
-    price_inr: 99,
-    price_usd_cents: 249,
+    price_inr: 399,
+    price_usd_cents: 699,
     is_free: false,
     accent_color: "#f97316",
-    preview_image_url: "/assets/fox_happy.png",
+    preview_image_url: null,
     sort_order: 22,
   },
   {
@@ -172,11 +173,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Golden Kitsune",
     tagline: "Nine-tailed mythic guardian with golden aura effects.",
     rarity: "super_rare",
-    price_inr: 149,
-    price_usd_cents: 399,
+    price_inr: 499,
+    price_usd_cents: 899,
     is_free: false,
     accent_color: "#facc15",
-    preview_image_url: "/assets/fox_happy.png",
+    preview_image_url: null,
     sort_order: 30,
   },
   {
@@ -184,11 +185,11 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     name: "Galaxy Phoenix",
     tagline: "Cosmic companion unlocked with exclusive stardust glow.",
     rarity: "super_rare",
-    price_inr: 199,
-    price_usd_cents: 499,
+    price_inr: 599,
+    price_usd_cents: 999,
     is_free: false,
     accent_color: "#a855f7",
-    preview_image_url: "/assets/fox.png",
+    preview_image_url: null,
     sort_order: 31,
   },
 ];

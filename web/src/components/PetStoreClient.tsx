@@ -290,9 +290,12 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
         <div className="flex items-center gap-3">
           {userEmail ? (
             <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
-              <span className="text-xs text-emerald-300 font-medium truncate max-w-[180px]">
-                {userEmail}
-              </span>
+              <a
+                href="/profile"
+                className="text-xs text-emerald-300 hover:text-emerald-200 font-medium truncate max-w-[180px]"
+              >
+                {userEmail} · Profile
+              </a>
               <button
                 onClick={handleSignOut}
                 className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white cursor-pointer"
@@ -302,15 +305,32 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => setAuthModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-medium text-white transition cursor-pointer"
+            <a
+              href="/auth"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-medium text-white transition"
             >
               <LogIn className="w-4 h-4 text-orange-400" />
-              Sign In to Sync Pets
-            </button>
+              Sign In / Create Account
+            </a>
           )}
         </div>
+      </div>
+
+      {/* First-100 Launch Promo Banner */}
+      <div className="mb-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="text-xs text-emerald-100">
+          <span className="font-bold text-emerald-300 uppercase tracking-wider">
+            🎁 First 100 Launch Offer:
+          </span>{" "}
+          First 100 users get <strong>1 Normal Pet FREE (worth ₹69–₹99)</strong>{" "}
+          on their 1st login!
+        </div>
+        <a
+          href={userEmail ? "/profile" : "/auth"}
+          className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs shrink-0 text-center transition"
+        >
+          {userEmail ? "Claim in Profile →" : "Sign In to Claim Free Pet →"}
+        </a>
       </div>
 
       {/* VIP All-Access Pass Banner */}
@@ -420,11 +440,28 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                 </div>
 
                 <div className="h-32 rounded-xl bg-gradient-to-b from-white/5 to-transparent flex items-center justify-center mb-3 relative overflow-hidden">
-                  <img
-                    src={pet.preview_image_url}
-                    alt={pet.name}
-                    className="h-24 w-24 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.6)]"
-                  />
+                  {pet.preview_image_url ? (
+                    <img
+                      src={pet.preview_image_url}
+                      alt={pet.name}
+                      className="h-24 w-24 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.6)]"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center px-3">
+                      <div
+                        className="w-12 h-12 rounded-2xl flex items-center justify-center border border-white/15 mb-1.5"
+                        style={{ backgroundColor: `${pet.accent_color}22` }}
+                      >
+                        <Sparkles
+                          className="w-5 h-5"
+                          style={{ color: pet.accent_color }}
+                        />
+                      </div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                        Artwork Soon
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <h3 className="text-base font-semibold text-white">

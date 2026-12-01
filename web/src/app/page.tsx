@@ -108,8 +108,11 @@ export default async function HomePage() {
             <a href="#privacy" className="hover:text-white transition">
               Privacy
             </a>
-            <a href="#download" className="hover:text-white transition">
-              Download
+            <a href="/profile" className="hover:text-white transition">
+              Profile
+            </a>
+            <a href="/auth" className="hover:text-orange-300 transition font-medium">
+              Sign In
             </a>
           </nav>
 
