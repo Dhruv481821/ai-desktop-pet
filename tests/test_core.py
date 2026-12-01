@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from PyQt6.QtWidgets import QApplication
 
 from pet_app.autostart import build_autostart_command, is_autostart_enabled, set_autostart_enabled
-from pet_app.config import AppConfig, load_config, save_config
+from pet_app.config import AppConfig, default_screenshot_dir, load_config, save_config
 from pet_app.gemini_client import ActivityInsight
 from pet_app.scheduler import DailySummaryScheduler
 from pet_app.screenshot_vault import ScreenshotVault, VaultScopeError
@@ -358,6 +358,33 @@ def test_voice_markdown_cleanup_and_ui_smoke(tmp_path: Path) -> None:
 
     icon = app_main.load_app_icon()
     assert not icon.isNull()
+
+
+def test_portable_screenshot_dir_fallback(tmp_path: Path, monkeypatch) -> None:
+    _ensure_qapp()
+    from pet_app.ui_dialogs import WelcomeSetupDialog
+
+    # Simulate a laptop with NO D:\ drive -> falls back to LOCALAPPDATA\AI_Pet_Screenshots
+    orig_exists = Path.exists
+
+    def fake_exists(self: Path) -> bool:
+        if str(self).upper() in ("D:\\", "D:"):
+            return False
+        return orig_exists(self)
+
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "LocalAppData"))
+    with patch.object(Path, "exists", fake_exists):
+        resolved = default_screenshot_dir()
+        assert resolved == str(tmp_path / "LocalAppData" / "AI_Pet_Screenshots")
+
+        # Config pointing to missing Z:\ drive also falls back safely
+        cfg_file = tmp_path / "cfg.json"
+        save_config(AppConfig(screenshot_dir=r"Z:\MissingDrive\Shots"), cfg_file)
+        loaded = load_config(cfg_file)
+        assert loaded.screenshot_dir == resolved
+
+    dlg = WelcomeSetupDialog(AppConfig())
+    assert dlg.windowTitle() == "Welcome to AI Desktop Pet"
 
 
 def test_deep_work_and_sleep_guard() -> None:

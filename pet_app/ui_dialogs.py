@@ -427,7 +427,7 @@ class SettingsDialog(QDialog):
         layout.addLayout(form)
 
         note = QLabel(
-            "Security: Screenshots are recorded only inside D:\\AI_Pet_Screenshots and delete permission is strictly restricted to that single folder."
+            f"Security: Screenshots are recorded only inside {config.screenshot_dir} and delete permission is strictly restricted to that single folder."
         )
         note.setWordWrap(True)
         note.setStyleSheet("color: #93a3cc; font-size: 11px;")
@@ -476,4 +476,102 @@ class SettingsDialog(QDialog):
                 "API Key Needed",
                 "No Gemini API key found in Settings or GEMINI_API_KEY environment variable.",
             )
+        self.accept()
+
+
+class WelcomeSetupDialog(QDialog):
+    """First-run onboarding wizard for fresh laptops (Gemini key, pet choice, auto-start)."""
+
+    def __init__(self, config: AppConfig, parent=None) -> None:
+        super().__init__(parent)
+        self._config = config
+        self.setWindowTitle("Welcome to AI Desktop Pet")
+        self.resize(480, 380)
+        self.setStyleSheet(DARK_DIALOG_QSS)
+
+        layout = QVBoxLayout(self)
+
+        heading = QLabel("🦊 Welcome! Set Up Your AI Desktop Pet")
+        heading.setStyleSheet("font-size: 16px; font-weight: bold; color: #f3f6ff;")
+        layout.addWidget(heading)
+
+        guide = QLabel(
+            'Get a free Gemini API key from <a href="https://aistudio.google.com/apikey" '
+            'style="color:#7da0ff;">Google AI Studio</a> and paste it below:'
+        )
+        guide.setOpenExternalLinks(True)
+        guide.setWordWrap(True)
+        layout.addWidget(guide)
+
+        form = QFormLayout()
+        self._api_key = QLineEdit(config.gemini_api_key)
+        self._api_key.setEchoMode(QLineEdit.EchoMode.Password)
+        self._api_key.setPlaceholderText("Paste your Gemini API key here...")
+        form.addRow("Gemini API Key:", self._api_key)
+
+        self._pet_combo = QComboBox()
+        self._pet_combo.addItem("🦊 3D Cartoon Fox", "fox")
+        self._pet_combo.addItem("🐱 3D Cartoon Cat", "cat")
+        self._pet_combo.addItem("🦉 AI Owl-Bot", "bot")
+        idx = self._pet_combo.findData(config.pet_character)
+        if idx >= 0:
+            self._pet_combo.setCurrentIndex(idx)
+        form.addRow("Choose Your Pet:", self._pet_combo)
+
+        self._lang_combo = QComboBox()
+        self._lang_combo.addItems(["hinglish", "english"])
+        self._lang_combo.setCurrentText(config.summary_language)
+        form.addRow("Summary Language:", self._lang_combo)
+
+        time_row = QHBoxLayout()
+        self._hour_spin = QSpinBox()
+        self._hour_spin.setRange(0, 23)
+        self._hour_spin.setValue(config.summary_hour)
+        self._min_spin = QSpinBox()
+        self._min_spin.setRange(0, 59)
+        self._min_spin.setValue(config.summary_minute)
+        time_row.addWidget(self._hour_spin)
+        time_row.addWidget(QLabel(":"))
+        time_row.addWidget(self._min_spin)
+        time_row.addStretch(1)
+        form.addRow("Daily Summary Time:", time_row)
+
+        self._autostart_check = QCheckBox("Launch automatically when Windows starts")
+        self._autostart_check.setChecked(True)
+        form.addRow("Auto-Start:", self._autostart_check)
+
+        layout.addLayout(form)
+
+        vault_info = QLabel(f"Screenshots folder: {config.screenshot_dir} (auto-cleaned after summary)")
+        vault_info.setWordWrap(True)
+        vault_info.setStyleSheet("color: #93a3cc; font-size: 11px;")
+        layout.addWidget(vault_info)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch(1)
+        later_btn = QPushButton("Later")
+        later_btn.setObjectName("secondary")
+        later_btn.clicked.connect(self.reject)
+        start_btn = QPushButton("🚀 Start My AI Pet")
+        start_btn.clicked.connect(self._on_start)
+        btn_row.addWidget(later_btn)
+        btn_row.addWidget(start_btn)
+        layout.addLayout(btn_row)
+
+    def _on_start(self) -> None:
+        key = self._api_key.text().strip()
+        if not key and not self._config.resolve_api_key():
+            QMessageBox.warning(
+                self,
+                "API Key Required",
+                "Please paste a Gemini API key from Google AI Studio to enable AI tracking.",
+            )
+            return
+        if key:
+            self._config.gemini_api_key = key
+        self._config.pet_character = str(self._pet_combo.currentData() or "fox")
+        self._config.summary_language = self._lang_combo.currentText()
+        self._config.summary_hour = self._hour_spin.value()
+        self._config.summary_minute = self._min_spin.value()
+        set_autostart_enabled(self._autostart_check.isChecked())
         self.accept()

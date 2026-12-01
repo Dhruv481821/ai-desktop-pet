@@ -20,7 +20,7 @@ from pet_app.scheduler import DailySummaryScheduler
 from pet_app.screenshot_vault import ScreenshotVault
 from pet_app.storage import ActivityStorage
 from pet_app.tracker import ScreenTracker
-from pet_app.ui_dialogs import DailySummaryDialog, SettingsDialog, TimelineDialog
+from pet_app.ui_dialogs import DailySummaryDialog, SettingsDialog, TimelineDialog, WelcomeSetupDialog
 from pet_app.voice_speaker import VoiceSpeaker
 from pet_app.wellness import WellnessMonitor
 
@@ -195,11 +195,24 @@ class PetApplicationController:
 
     def start(self) -> None:
         self.pet.show()
-        self.tracker.start()
         self.scheduler.start()
+        if not self.config.resolve_api_key():
+            QTimer.singleShot(400, self._run_first_time_setup)
+            return
+        self.tracker.start()
         if self.config.prompt_morning_goals:
             QTimer.singleShot(1500, self._maybe_prompt_morning_goals)
-        if not self.config.resolve_api_key():
+
+    def _run_first_time_setup(self) -> None:
+        dlg = WelcomeSetupDialog(self.config)
+        if dlg.exec():
+            save_config(self.config)
+            self.pet.set_character(self.config.pet_character)
+            self.scheduler.check_schedule()
+        self.tracker.start()
+        if self.config.resolve_api_key() and self.config.prompt_morning_goals:
+            QTimer.singleShot(800, self._maybe_prompt_morning_goals)
+        elif not self.config.resolve_api_key():
             self.tray.showMessage(
                 "AI Desktop Pet",
                 "Right-click -> Settings me Gemini API key daalein!",

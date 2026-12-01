@@ -11,7 +11,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-DEFAULT_SCREENSHOT_ROOT = Path(r"D:\AI_Pet_Screenshots")
+from .config import default_screenshot_dir
+
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 
@@ -25,11 +26,12 @@ class ScreenshotVault:
 
     def __init__(
         self,
-        root_dir: Path | str = DEFAULT_SCREENSHOT_ROOT,
-        allowed_root: Path | str = DEFAULT_SCREENSHOT_ROOT,
+        root_dir: Path | str | None = None,
+        allowed_root: Path | str | None = None,
     ) -> None:
-        self._allowed_root = Path(allowed_root).resolve()
-        self._root_dir = Path(root_dir).resolve()
+        default_dir = Path(default_screenshot_dir())
+        self._allowed_root = Path(allowed_root if allowed_root is not None else default_dir).resolve()
+        self._root_dir = Path(root_dir if root_dir is not None else default_dir).resolve()
         self._assert_allowed_root()
 
     @property

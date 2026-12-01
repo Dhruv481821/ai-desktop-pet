@@ -14,6 +14,16 @@ CONFIG_PATH = DATA_DIR / "config.json"
 DB_PATH = DATA_DIR / "activity.db"
 
 
+def default_screenshot_dir() -> str:
+    """Use D:\\AI_Pet_Screenshots if D: drive exists; otherwise use LocalAppData/Home."""
+    if os.name == "nt":
+        if Path("D:\\").exists():
+            return r"D:\AI_Pet_Screenshots"
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home())
+        return str(base / "AI_Pet_Screenshots")
+    return str(Path.home() / "AI_Pet_Screenshots")
+
+
 @dataclass
 class AppConfig:
     """User-configurable settings for tracking, AI analysis, and the pet UI."""
@@ -27,12 +37,12 @@ class AppConfig:
     max_heartbeat_sec: int = 60
     summary_hour: int = 22
     summary_minute: int = 0
-    pet_character: str = "cat"
+    pet_character: str = "fox"
     pet_scale: float = 1.0
     pet_x: int = -1
     pet_y: int = -1
     summary_language: str = "hinglish"
-    screenshot_dir: str = r"D:\AI_Pet_Screenshots"
+    screenshot_dir: str = field(default_factory=default_screenshot_dir)
     auto_delete_after_summary: bool = True
     focus_nudge_enabled: bool = True
     focus_nudge_minutes: int = 15
@@ -79,7 +89,11 @@ def load_config(path: Path = CONFIG_PATH) -> AppConfig:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         valid_fields = {k: v for k, v in raw.items() if k in AppConfig.__dataclass_fields__}
-        return AppConfig(**valid_fields)
+        cfg = AppConfig(**valid_fields)
+        anchor = Path(cfg.screenshot_dir).anchor
+        if anchor and not Path(anchor).exists():
+            cfg.screenshot_dir = default_screenshot_dir()
+        return cfg
     except (OSError, json.JSONDecodeError, TypeError):
         return AppConfig()
 
