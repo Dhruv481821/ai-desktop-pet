@@ -7,15 +7,14 @@
   <link rel="icon" type="image/png" href="assets/app_icon.png" />
   <style>
     :root {
-      --glass-bg: rgba(24, 28, 44, 0.74);
-      --glass-card: rgba(30, 35, 54, 0.68);
+      --glass-bg: rgba(22, 26, 42, 0.76);
+      --glass-card: rgba(30, 35, 54, 0.7);
       --glass-border: rgba(255, 255, 255, 0.12);
       --text-main: #f3f6ff;
       --text-muted: #9ba8d0;
       --accent-green: #2fe08b;
       --accent-blue: #6b8cff;
       --accent-amber: #ffbe55;
-      --accent-danger: #ff6b6b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -27,9 +26,9 @@
       min-height: 100vh;
       overflow-x: hidden;
       background:
-        radial-gradient(circle at 20% 25%, rgba(255, 145, 77, 0.25), transparent 40%),
-        radial-gradient(circle at 78% 18%, rgba(82, 114, 255, 0.22), transparent 45%),
-        radial-gradient(circle at 50% 80%, rgba(47, 224, 139, 0.10), transparent 50%),
+        radial-gradient(circle at 20% 22%, rgba(255, 145, 77, 0.25), transparent 40%),
+        radial-gradient(circle at 80% 18%, rgba(82, 114, 255, 0.24), transparent 45%),
+        radial-gradient(circle at 50% 82%, rgba(47, 224, 139, 0.10), transparent 50%),
         linear-gradient(165deg, #10162b 0%, #1a213d 45%, #2b2640 76%, #3d3139 100%);
       position: relative;
     }
@@ -49,9 +48,9 @@
       z-index: 30;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      background: rgba(16, 21, 38, 0.78);
+      background: rgba(16, 21, 38, 0.82);
       border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-      padding: 12px 28px;
+      padding: 12px 32px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -67,7 +66,7 @@
       color: var(--text-main);
     }
     .nav-brand img { width: 30px; height: 30px; border-radius: 8px; }
-    .nav-links { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
     .nav-links a {
       color: var(--text-muted);
       text-decoration: none;
@@ -85,112 +84,122 @@
     }
     .nav-cta:hover { background: #627df7; }
 
-    /* Top-right live toast */
+    /* Top-right live toast (cleanly spaced below navbar) */
     .toast-pill {
       position: fixed;
-      top: 72px;
-      right: 22px;
+      top: 70px;
+      right: 24px;
       z-index: 25;
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 10px 16px;
       border-radius: 15px;
-      background: var(--glass-bg);
+      background: rgba(20, 24, 38, 0.88);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(18px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       transition: transform 0.25s ease, border-color 0.25s ease;
     }
-    .toast-pill.flash {
-      transform: translateY(-2px) scale(1.02);
-      border-color: rgba(47, 224, 139, 0.6);
-    }
+    .toast-pill.flash { transform: translateY(-2px) scale(1.02); border-color: rgba(47, 224, 139, 0.6); }
     .toast-check {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: var(--accent-green);
-      color: #0b1914;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 13px;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--accent-green); color: #0b1914;
+      display: grid; place-items: center; font-weight: 800; font-size: 13px;
     }
     .toast-check.paused { background: #647091; color: #eef2ff; }
     .toast-title { font-size: 12.5px; font-weight: 600; }
     .toast-sub { font-size: 11px; color: var(--text-muted); }
 
-    .container {
+    /* Full-Screen Hero Wrapper */
+    .hero-wrapper {
       position: relative;
       z-index: 5;
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 36px 24px 72px;
-    }
-
-    section { margin-bottom: 72px; }
-
-    .section-heading {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-    .section-heading h2 { font-size: 28px; margin-bottom: 8px; }
-    .section-heading p { color: var(--text-muted); font-size: 14.5px; }
-
-    /* 1. HERO SECTION */
-    .hero {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 36px;
+      min-height: calc(100vh - 58px);
+      display: flex;
       align-items: center;
-      padding: 28px 32px;
+      justify-content: center;
+      padding: 28px 32px 36px;
+    }
+    .hero {
+      width: 100%;
+      max-width: 1220px;
+      min-height: calc(100vh - 130px);
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 44px;
+      align-items: center;
+      padding: 46px 52px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
-      border-radius: 26px;
+      border-radius: 28px;
       backdrop-filter: blur(22px);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.5);
     }
     .hero-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--accent-green);
       background: rgba(47, 224, 139, 0.12);
       border: 1px solid rgba(47, 224, 139, 0.3);
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
       font-weight: 600;
     }
     .hero h1 {
-      font-size: 40px;
-      line-height: 1.14;
-      letter-spacing: -0.6px;
-      margin-bottom: 14px;
+      font-size: clamp(34px, 4.4vw, 54px);
+      line-height: 1.1;
+      letter-spacing: -0.9px;
+      margin-bottom: 16px;
     }
-    .hero p {
-      color: #c2cce8;
-      font-size: 15.5px;
+    .hero p.lead {
+      color: #c7d1ec;
+      font-size: 16.5px;
       line-height: 1.6;
       margin-bottom: 24px;
+      max-width: 610px;
     }
-    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+    /* Crisp Specialty Highlights inside Hero */
+    .specialties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .spec-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .spec-item strong { display: block; color: #fff; font-size: 13.5px; margin-bottom: 2px; }
+    .spec-item span { color: var(--text-muted); font-size: 12px; }
+
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .hero-compat {
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
     .btn-primary {
       background: linear-gradient(135deg, #4f6df5, #6c86ff);
       color: #fff;
       text-decoration: none;
       border: none;
-      padding: 13px 22px;
+      padding: 14px 24px;
       border-radius: 12px;
       font-weight: 600;
-      font-size: 14.5px;
+      font-size: 15px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 10px 26px rgba(79, 109, 245, 0.38);
+      box-shadow: 0 10px 26px rgba(79, 109, 245, 0.4);
       transition: transform 0.2s ease;
     }
     .btn-primary:hover { transform: translateY(-2px); }
@@ -199,36 +208,46 @@
       color: #eef2ff;
       text-decoration: none;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 13px 20px;
+      padding: 14px 22px;
       border-radius: 12px;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 14.5px;
       cursor: pointer;
     }
     .btn-secondary:hover { background: rgba(255, 255, 255, 0.13); }
-    .hero-fox-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-    }
+
+    .hero-fox-box { display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .hero-fox-glow {
-      width: 220px;
-      height: 220px;
+      width: 290px;
+      height: 290px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 145, 77, 0.28), transparent 70%);
+      background: radial-gradient(circle, rgba(255, 145, 77, 0.30), transparent 70%);
       display: grid;
       place-items: center;
     }
     .hero-fox-img {
-      width: 190px;
-      height: 190px;
+      width: 250px;
+      height: 250px;
       object-fit: contain;
-      filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.45));
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.48));
       animation: floatFox 3.2s ease-in-out infinite;
     }
 
-    /* 2. LIVE FOX DASHBOARD */
+    .container {
+      position: relative;
+      z-index: 5;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 24px 72px;
+    }
+
+    section.page-sec { margin-bottom: 76px; }
+
+    .section-heading { text-align: center; margin-bottom: 30px; }
+    .section-heading h2 { font-size: 28px; margin-bottom: 8px; }
+    .section-heading p { color: var(--text-muted); font-size: 14.5px; }
+
+    /* LIVE FOX DASHBOARD */
     .stage {
       display: grid;
       grid-template-columns: 310px 1fr;
@@ -259,30 +278,9 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       transform: rotate(45deg);
     }
-    .fox-stage {
-      position: relative;
-      width: 176px;
-      height: 176px;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-    .fox-sparkles {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      width: 26px;
-      height: 26px;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-    .fox-img {
-      width: 160px;
-      height: 160px;
-      object-fit: contain;
-      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45));
-      animation: floatFox 3.2s ease-in-out infinite;
-    }
+    .fox-stage { position: relative; width: 176px; height: 176px; display: grid; place-items: center; cursor: pointer; }
+    .fox-sparkles { position: absolute; top: 14px; left: 14px; width: 26px; height: 26px; pointer-events: none; transition: opacity 0.25s ease; }
+    .fox-img { width: 160px; height: 160px; object-fit: contain; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45)); animation: floatFox 3.2s ease-in-out infinite; }
     .fox-img.paused { opacity: 0.62; filter: grayscale(0.25) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.35)); }
     @keyframes floatFox {
       0%, 100% { transform: translateY(0px) scale(1); }
@@ -290,69 +288,32 @@
     }
     .expr-pills { display: flex; gap: 6px; margin: 6px 0 14px; flex-wrap: wrap; justify-content: center; }
     .expr-pill {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text-muted);
-      font-size: 11px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted); font-size: 11px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
     }
-    .expr-pill.active, .expr-pill:hover {
-      background: rgba(107, 140, 255, 0.28);
-      border-color: rgba(107, 140, 255, 0.65);
-      color: #fff;
-    }
+    .expr-pill.active, .expr-pill:hover { background: rgba(107, 140, 255, 0.28); border-color: rgba(107, 140, 255, 0.65); color: #fff; }
     .pet-menu {
-      width: 226px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(20px);
-      border-radius: 16px;
-      padding: 8px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      width: 226px; background: var(--glass-bg); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px); border-radius: 16px; padding: 8px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
     .menu-item {
-      width: 100%;
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      padding: 9px 12px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13.5px;
-      cursor: pointer;
-      text-align: left;
+      width: 100%; background: transparent; border: none; color: var(--text-main);
+      padding: 9px 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; cursor: pointer; text-align: left;
     }
     .menu-item:hover { background: rgba(255, 255, 255, 0.1); }
 
     .pet-card {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(22px);
-      border-radius: 22px;
-      padding: 22px 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(22px);
+      border-radius: 22px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
     }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
     .card-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
     .card-brand img { width: 28px; height: 28px; border-radius: 8px; }
     .status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--accent-green); }
     .status-badge.paused { color: var(--text-muted); }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
     .win-controls { display: flex; gap: 8px; }
-    .win-btn {
-      width: 28px; height: 28px; border-radius: 8px; border: none;
-      background: rgba(255, 255, 255, 0.06); color: var(--text-muted); cursor: pointer;
-    }
+    .win-btn { width: 28px; height: 28px; border-radius: 8px; border: none; background: rgba(255, 255, 255, 0.06); color: var(--text-muted); cursor: pointer; }
     .win-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
     .monitor-bar {
       display: flex; align-items: center; justify-content: space-between;
@@ -397,62 +358,43 @@
     }
     .report-btn:hover { background: rgba(107, 140, 255, 0.18); border-color: rgba(107, 140, 255, 0.5); }
 
-    /* 3. FEATURES GRID */
+    /* FEATURES & API SETUP GRIDS */
     .features-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
       gap: 16px;
     }
     .feat-card {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(18px);
-      border-radius: 18px;
-      padding: 20px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(18px);
+      border-radius: 18px; padding: 20px; transition: transform 0.2s ease, border-color 0.2s ease;
     }
     .feat-card:hover { transform: translateY(-3px); border-color: rgba(107, 140, 255, 0.45); }
-    .feat-icon {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: rgba(107, 140, 255, 0.16);
-      display: grid; place-items: center; font-size: 20px; margin-bottom: 12px;
-    }
+    .feat-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(107, 140, 255, 0.16); display: grid; place-items: center; font-size: 20px; margin-bottom: 12px; }
     .feat-card h3 { font-size: 15.5px; margin-bottom: 6px; }
     .feat-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .feat-card a { color: #8aa8ff; text-decoration: none; font-weight: 600; }
+    .feat-card a:hover { text-decoration: underline; }
 
-    /* 4. PRIVACY & SETTINGS + DOWNLOAD & SUPPORT TWO-COL CARDS */
-    .split-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 22px;
-    }
+    /* PRIVACY + DOWNLOAD SPLIT */
+    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
     .glass-panel {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(18px);
-      border-radius: 20px;
-      padding: 24px;
+      background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(18px);
+      border-radius: 20px; padding: 24px;
     }
-    .glass-panel h3 { font-size: 18px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .glass-panel h3 { font-size: 18px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
     .glass-panel p.desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
 
     .ctrl-row {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
       padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 13.5px;
     }
-    .ctrl-row input[type="number"], .ctrl-row select {
+    .ctrl-row input[type="number"] {
       background: #22293f; color: #fff; border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 8px; padding: 6px 10px;
+      border-radius: 8px; padding: 6px 10px; width: 78px;
     }
     .btn-danger {
-      background: rgba(255, 107, 107, 0.16);
-      border: 1px solid rgba(255, 107, 107, 0.45);
-      color: #ff9c9c;
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      background: rgba(255, 107, 107, 0.16); border: 1px solid rgba(255, 107, 107, 0.45);
+      color: #ff9c9c; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .btn-danger:hover { background: rgba(255, 107, 107, 0.28); color: #fff; }
     .save-inline {
@@ -461,37 +403,49 @@
     }
     .status-note { font-size: 12px; color: var(--accent-green); margin-top: 8px; min-height: 16px; }
 
-    /* FAQ Accordion */
-    details.faq {
+    .compat-box {
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 12px;
-      padding: 11px 14px;
-      margin-bottom: 10px;
-      font-size: 13.5px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin-bottom: 16px;
+      color: #d6dff7;
+    }
+
+    details.faq {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px; padding: 11px 14px; margin-bottom: 10px; font-size: 13.5px;
     }
     details.faq summary { cursor: pointer; font-weight: 600; }
     details.faq p { margin-top: 8px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+    .version-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .v-pill { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #cbd4f0; }
 
-    .version-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .v-pill {
-      font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07); color: #cbd4f0;
+    .legal-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .legal-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      color: #d7e0ff; padding: 8px 13px; border-radius: 9px; font-size: 12.5px; cursor: pointer; font-weight: 600;
     }
+    .legal-btn:hover { background: rgba(107, 140, 255, 0.22); }
 
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 50;
-      background: rgba(7, 10, 18, 0.7); backdrop-filter: blur(8px);
+      background: rgba(7, 10, 18, 0.72); backdrop-filter: blur(8px);
       display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 580px; background: #171c2b;
-      border: 1px solid var(--glass-border); border-radius: 20px; padding: 22px 24px;
-      max-height: 85vh; overflow-y: auto;
+      width: 100%; max-width: 640px; background: #171c2b;
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 24px 26px;
+      max-height: 86vh; overflow-y: auto;
     }
     .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-body { font-size: 13.5px; color: #c7d1ec; line-height: 1.65; }
+    .modal-body h4 { color: #fff; margin: 14px 0 6px; font-size: 14.5px; }
+    .modal-body ul { padding-left: 18px; margin-bottom: 8px; }
     .timeline-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
     .tl-item { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
     .tl-meta { color: var(--accent-green); font-size: 11.5px; font-weight: 600; margin-bottom: 3px; }
@@ -500,14 +454,17 @@
       text-align: center;
       color: var(--text-muted);
       font-size: 12.5px;
-      padding: 20px 0 10px;
+      padding: 22px 0 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
+    footer a { color: #8aa8ff; text-decoration: none; margin: 0 8px; cursor: pointer; }
+    footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       .hero, .stage, .split-grid { grid-template-columns: 1fr; }
+      .hero { padding: 28px 24px; min-height: auto; }
+      .specialties { grid-template-columns: 1fr; }
       .metrics-grid { grid-template-columns: 1fr; text-align: center; }
-      .hero h1 { font-size: 31px; }
       .toast-pill { display: none; }
     }
   </style>
@@ -527,7 +484,8 @@
       <a href="#home">Home</a>
       <a href="#dashboard">Live Pet</a>
       <a href="#features">Features</a>
-      <a href="#privacy">Privacy &amp; Settings</a>
+      <a href="#api-guide">Free API Key</a>
+      <a href="#privacy">Privacy &amp; Terms</a>
       <a href="#download" class="nav-cta">Download</a>
     </nav>
   </header>
@@ -541,31 +499,57 @@
     </div>
   </div>
 
-  <div class="container">
-    <!-- 3. HOME / HERO SECTION -->
-    <section id="home" class="hero">
+  <!-- FULL-SCREEN HERO SECTION -->
+  <div class="hero-wrapper" id="home">
+    <section class="hero">
       <div>
-        <div class="hero-badge">✨ Powered by Gemini Vision • Windows 10/11</div>
+        <div class="hero-badge">✨ Free &amp; Private • Windows 10 &amp; 11 (64-bit)</div>
         <h1>Your Desktop. Your AI Companion.</h1>
-        <p>
-          Meet your floating 3D AI Fox that quietly understands what you're working on every 5 seconds,
-          nudges you back to focus, answers questions about your day, and delivers an honest 10:00 PM
-          daily review — while keeping your screenshots strictly private and auto-deleted.
+        <p class="lead">
+          A cute 3D AI Fox that sits quietly on your screen, understands your work every 5 seconds,
+          keeps distractions away, and gives you an honest 10:00 PM summary — with zero subscriptions.
         </p>
+
+        <div class="specialties">
+          <div class="spec-item">
+            <strong>⚡ Zero Manual Timers</strong>
+            <span>Auto-tracks Coding, Study &amp; Browsing every 5s via Gemini Vision</span>
+          </div>
+          <div class="spec-item">
+            <strong>🔒 Auto-Deleted Screenshots</strong>
+            <span>Locked to 1 local folder &amp; wiped automatically after 10 PM summary</span>
+          </div>
+          <div class="spec-item">
+            <strong>🌙 10 PM Voice Coaching</strong>
+            <span>Tells you what you did, what distracted you &amp; tomorrow's 3 steps</span>
+          </div>
+          <div class="spec-item">
+            <strong>💬 Ask Pet Anytime</strong>
+            <span>Chat about today's timeline or get instant help on your live screen</span>
+          </div>
+        </div>
+
         <div class="hero-actions">
           <a class="btn-primary" href="/download/AIDesktopPet-Windows.zip">⬇ Download for Windows</a>
           <a class="btn-secondary" href="#dashboard">🦊 Try Live Fox UI</a>
+          <a class="btn-secondary" href="#api-guide">🔑 Get Free API Key</a>
+        </div>
+        <div class="hero-compat">
+          Available for <b>Windows 10 &amp; Windows 11 (64-bit)</b> • Portable EXE (no Python needed) • Uses your own free Gemini API key
         </div>
       </div>
+
       <div class="hero-fox-box">
         <div class="hero-fox-glow">
           <img class="hero-fox-img" src="assets/fox_happy.png" alt="Floating 3D Fox Mascot" />
         </div>
       </div>
     </section>
+  </div>
 
-    <!-- LIVE FOX UI/UX DASHBOARD -->
-    <section id="dashboard">
+  <div class="container">
+    <!-- INTERACTIVE LIVE FOX DASHBOARD -->
+    <section id="dashboard" class="page-sec">
       <div class="section-heading">
         <h2>Interactive AI Pet Dashboard</h2>
         <p>Switch expressions, toggle 5-second screenshot monitoring, view live stats &amp; daily report.</p>
@@ -680,64 +664,74 @@
     </section>
 
     <!-- FEATURES SHOWCASE -->
-    <section id="features">
+    <section id="features" class="page-sec">
       <div class="section-heading">
         <h2>Everything Your AI Pet Does</h2>
-        <p>Designed to build deep work habits without getting in your way.</p>
+        <p>Built to turn your daily screen time into clear, actionable focus habits.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feat-card"><div class="feat-icon">📅</div><h3>Weekly Report</h3><p>Compares productivity across the week with Sunday night Weekly Wrapped insights.</p></div>
+        <div class="feat-card"><div class="feat-icon">🔥</div><h3>Focus Streak</h3><p>Tracks consecutive productive days and celebrates deep-focus milestones.</p></div>
+        <div class="feat-card"><div class="feat-icon">🦊</div><h3>Pet Evolution</h3><p>Pet grows and unlocks expressive poses as you maintain consistent daily habits.</p></div>
+        <div class="feat-card"><div class="feat-icon">🎯</div><h3>Smart Goals</h3><p>Set 3 daily work targets in the morning and get an AI Goal Scorecard at 10 PM.</p></div>
+        <div class="feat-card"><div class="feat-icon">🚧</div><h3>Distraction Tracker</h3><p>Identifies time spent on distracting activities and nudges you back on track.</p></div>
+        <div class="feat-card"><div class="feat-icon">💬</div><h3>AI Chat</h3><p>Ask the pet questions about your work, timeline, or errors on your live screen.</p></div>
+        <div class="feat-card"><div class="feat-icon">🏆</div><h3>Achievement Badges</h3><p>Rewards consistent progress with focus streak badges, break reminders, and Buddy cards.</p></div>
+        <div class="feat-card"><div class="feat-icon">🔊</div><h3>Spoken 10 PM Review</h3><p>Reads your daily summary aloud in natural Hinglish or English voice.</p></div>
+      </div>
+    </section>
+
+    <!-- FREE API KEY SETUP GUIDE -->
+    <section id="api-guide" class="page-sec">
+      <div class="section-heading">
+        <h2>🔑 Free Gemini API Key — Complete Setup Guide</h2>
+        <p>100% free tier from Google — takes less than 60 seconds, no credit card needed.</p>
       </div>
       <div class="features-grid">
         <div class="feat-card">
-          <div class="feat-icon">📅</div>
-          <h3>Weekly Report</h3>
-          <p>Compares productivity across the week with Sunday night Weekly Wrapped insights.</p>
+          <div class="feat-icon">1️⃣</div>
+          <h3>Free Source</h3>
+          <p>
+            Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio (aistudio.google.com/apikey)</a>
+            and sign in with any Google account. Gemini Flash includes a generous free tier.
+          </p>
         </div>
         <div class="feat-card">
-          <div class="feat-icon">🔥</div>
-          <h3>Focus Streak</h3>
-          <p>Tracks consecutive productive days and celebrates deep-focus milestones.</p>
+          <div class="feat-icon">2️⃣</div>
+          <h3>Create Your Key</h3>
+          <p>
+            Click <b>"Create API key"</b>, choose any project (or create a new one), and copy the generated key string.
+            Keep this key private — never share it publicly.
+          </p>
         </div>
         <div class="feat-card">
-          <div class="feat-icon">🦊</div>
-          <h3>Pet Evolution</h3>
-          <p>Pet grows and unlocks expressive poses as you maintain consistent daily habits.</p>
+          <div class="feat-icon">3️⃣</div>
+          <h3>Where to Add It (Easiest)</h3>
+          <p>
+            Launch <b>AIDesktopPet.exe</b> — the <b>Welcome Setup Wizard</b> opens automatically.
+            Paste your key into <b>Gemini API Key</b> and click <b>Start My AI Pet</b>.
+          </p>
         </div>
         <div class="feat-card">
-          <div class="feat-icon">🎯</div>
-          <h3>Smart Goals</h3>
-          <p>Set 3 daily work targets in the morning and get an AI Goal Scorecard at 10 PM.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-icon">🚧</div>
-          <h3>Distraction Tracker</h3>
-          <p>Identifies time spent on distracting activities and nudges you back on track.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-icon">💬</div>
-          <h3>AI Chat</h3>
-          <p>Ask the pet questions about your work, timeline, or errors on your live screen.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-icon">🏆</div>
-          <h3>Achievement Badges</h3>
-          <p>Rewards consistent progress with focus streak badges, break reminders, and Buddy cards.</p>
-        </div>
-        <div class="feat-card">
-          <div class="feat-icon">🔊</div>
-          <h3>Spoken 10 PM Review</h3>
-          <p>Reads your daily summary aloud in natural Hinglish or English voice.</p>
+          <div class="feat-icon">4️⃣</div>
+          <h3>Change Anytime in Settings</h3>
+          <p>
+            Right-click the Fox (or System Tray icon) → <b>⚙ Settings → Gemini API Key</b>,
+            or set Windows environment variable <code>GEMINI_API_KEY</code>.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- 1. DOWNLOAD & SUPPORT + 2. PRIVACY & SETTINGS -->
-    <section id="privacy">
+    <!-- PRIVACY & SETTINGS + DOWNLOAD & SUPPORT -->
+    <section id="privacy" class="page-sec">
       <div class="split-grid">
-        <!-- Privacy & Settings -->
         <div class="glass-panel">
           <h3>🔒 Privacy &amp; Settings</h3>
           <p class="desc">
-            Your activity stays on your PC in local SQLite. Screenshots are stored in a single locked
-            vault folder (<code id="vaultPathCode">D:\AI_Pet_Screenshots</code>) and auto-deleted after your daily summary.
+            All logs stay locally on your PC in SQLite. Screenshots are stored only inside
+            <code id="vaultPathCode">D:\AI_Pet_Screenshots</code> (or <code>%LOCALAPPDATA%\AI_Pet_Screenshots</code>)
+            and auto-deleted after your daily summary.
           </p>
 
           <div class="ctrl-row">
@@ -771,27 +765,25 @@
           <button class="save-inline" onclick="savePrivacySettings()">Save Privacy Settings</button>
           <div class="status-note" id="privStatus"></div>
 
-          <details class="faq" style="margin-top:16px;">
-            <summary>Privacy Policy &amp; Security Information</summary>
-            <p>
-              • Incognito, password managers, banking &amp; OTP windows are automatically skipped.<br>
-              • Delete permission is strictly scoped to the single screenshot vault folder.<br>
-              • Zero telemetry or third-party servers — only your own Gemini API key is used.
-            </p>
-          </details>
+          <div class="legal-links">
+            <button class="legal-btn" onclick="openModal('privacyModal')">📄 Full Privacy Policy</button>
+            <button class="legal-btn" onclick="openModal('termsModal')">⚖️ Terms &amp; Conditions</button>
+          </div>
         </div>
 
-        <!-- Download & Support -->
         <div class="glass-panel" id="download">
           <h3>📦 Download &amp; Support</h3>
           <div class="version-pills">
             <span class="v-pill">Version v1.0.0</span>
-            <span class="v-pill">Windows 10 / 11 (64-bit)</span>
             <span class="v-pill">~60 MB Portable ZIP</span>
+            <span class="v-pill">Auto-Start Ready</span>
           </div>
-          <p class="desc">
-            Install in under 60 seconds with the standalone Windows package — no Python setup required.
-          </p>
+
+          <div class="compat-box">
+            <b>Who Can Download &amp; Run This?</b><br>
+            ✅ <b>Supported:</b> Windows 10 &amp; Windows 11 (64-bit) PCs and Laptops (works on both <code>C:</code>-only laptops and multi-drive desktops; no Python needed for the ZIP/EXE).<br>
+            ⏳ <b>Not Supported Yet:</b> macOS, Linux, iPhone/iPad, and Android.
+          </div>
 
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
             <a class="btn-primary" href="/download/AIDesktopPet-Windows.zip">⬇ Download Windows ZIP</a>
@@ -803,19 +795,22 @@
             <p>No! Screenshots stay only for the current day inside your isolated vault folder and are automatically deleted right after your 10:00 PM summary.</p>
           </details>
           <details class="faq">
-            <summary>How do I get a free Gemini API key?</summary>
-            <p>Visit Google AI Studio (aistudio.google.com/apikey), create a free API key, and paste it into the Welcome Wizard on first launch.</p>
+            <summary>Is there any subscription or hidden cost?</summary>
+            <p>No! The app is 100% free and uses your own free Gemini API key from Google AI Studio.</p>
           </details>
           <details class="faq">
             <summary>Contact Support &amp; Bug Reports</summary>
-            <p>Need help or want a new pet character? Open an issue on GitHub (<code>Dhruv481821/ai-desktop-pet</code>) or reach out via the repository support tab.</p>
+            <p>Need help or want a new pet character? Open an issue on GitHub (<code>Dhruv481821/ai-desktop-pet</code>).</p>
           </details>
         </div>
       </div>
     </section>
 
     <footer>
-      Your AI Pet v1.0.0 • Built with PyQt6, Gemini Vision &amp; Privacy-First Local Storage
+      Your AI Pet v1.0.0 • Windows 10/11 (64-bit) •
+      <a onclick="openModal('privacyModal')">Privacy Policy</a> •
+      <a onclick="openModal('termsModal')">Terms &amp; Conditions</a> •
+      <a href="#api-guide">Free API Key Guide</a>
     </footer>
   </div>
 
@@ -826,12 +821,12 @@
         <h3>📊 Detailed Daily Report (10:00 PM Summary)</h3>
         <button class="win-btn" onclick="closeModal('reportModal')">✕</button>
       </div>
-      <p style="font-size:13px; color:#a9b6dd; line-height:1.5;">
-        <b>Aaj ka Review:</b> Aapne aaj <span id="repFocus">4h 20m</span> focused kaam kiya (<span id="repPct">78%</span> productivity).
-      </p>
-      <div class="timeline-list" id="timelineList">
-        <div class="tl-item"><div class="tl-meta">10:15 AM • Coding (9/10 Focus)</div>Building AI Desktop Pet tracker &amp; Gemini vision integration</div>
-        <div class="tl-item"><div class="tl-meta">11:30 AM • Design (8/10 Focus)</div>Creating 3D cartoon Fox sprites &amp; custom taskbar logo</div>
+      <div class="modal-body">
+        <p><b>Aaj ka Review:</b> Aapne aaj <span id="repFocus">4h 20m</span> focused kaam kiya (<span id="repPct">78%</span> productivity).</p>
+        <div class="timeline-list" id="timelineList">
+          <div class="tl-item"><div class="tl-meta">10:15 AM • Coding (9/10 Focus)</div>Building AI Desktop Pet tracker &amp; Gemini vision integration</div>
+          <div class="tl-item"><div class="tl-meta">11:30 AM • Design (8/10 Focus)</div>Creating 3D cartoon Fox sprites &amp; custom taskbar logo</div>
+        </div>
       </div>
     </div>
   </div>
@@ -844,9 +839,59 @@
         <button class="win-btn" onclick="closeModal('installModal')">✕</button>
       </div>
       <div class="timeline-list">
-        <div class="tl-item"><div class="tl-meta">Step 1 — Download &amp; Extract</div>Download <b>AIDesktopPet-Windows.zip</b> and extract it anywhere on your PC.</div>
+        <div class="tl-item"><div class="tl-meta">Step 1 — Download &amp; Extract</div>Download <b>AIDesktopPet-Windows.zip</b> and extract it anywhere on your Windows 10/11 PC.</div>
         <div class="tl-item"><div class="tl-meta">Step 2 — Launch App</div>Double-click <b>AIDesktopPet.exe</b> (or run <b>install.bat</b> if installing from source).</div>
-        <div class="tl-item"><div class="tl-meta">Step 3 — First-Run Wizard</div>Paste your free Gemini API key, pick your 3D pet, and choose your 10 PM summary time!</div>
+        <div class="tl-item"><div class="tl-meta">Step 3 — Paste Free Gemini Key</div>Create a free key at <b>aistudio.google.com/apikey</b>, paste it in the Welcome Wizard, pick your pet &amp; 10 PM summary time!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Privacy Policy Modal -->
+  <div class="modal-backdrop" id="privacyModal" onclick="backdropClose(event, 'privacyModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3>📄 Privacy Policy</h3>
+        <button class="win-btn" onclick="closeModal('privacyModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <h4>1. Local-First Storage</h4>
+        <p>All activity summaries, daily goals, and settings are stored strictly on your own Windows device inside local SQLite (<code>data/activity.db</code>) and JSON (<code>data/config.json</code>). We do not operate any cloud server or collect telemetry.</p>
+        <h4>2. Screenshot Capture &amp; Automatic Deletion</h4>
+        <ul>
+          <li>Screenshots are recorded only inside one designated folder (<code>D:\AI_Pet_Screenshots</code> or <code>%LOCALAPPDATA%\AI_Pet_Screenshots</code>).</li>
+          <li>When Auto-Delete is enabled, all screenshots for the day are automatically deleted immediately after your daily summary is generated.</li>
+          <li>Delete permissions in code are strictly locked to that single folder only.</li>
+        </ul>
+        <h4>3. Sensitive Window Protection</h4>
+        <p>Capture is automatically skipped whenever the active window title matches privacy keywords such as <code>incognito</code>, <code>inprivate</code>, <code>password</code>, <code>1password</code>, <code>bitwarden</code>, <code>keepass</code>, <code>netbanking</code>, or <code>otp</code>. You can also pause monitoring anytime.</p>
+        <h4>4. Third-Party AI Processing</h4>
+        <p>Screen images are sent directly from your PC to Google's Gemini API using your own API key. Google's Gemini API privacy terms apply to those API requests.</p>
+        <h4>5. Buddy Mode Privacy</h4>
+        <p>Buddy Accountability Mode shares only numeric totals (total minutes, productive %, focus score, goals count) — never screenshots, window titles, or URLs.</p>
+        <h4>6. Your Control</h4>
+        <p>You can delete all stored activity history anytime using the <b>Delete History</b> button in Privacy &amp; Settings.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & Conditions Modal -->
+  <div class="modal-backdrop" id="termsModal" onclick="backdropClose(event, 'termsModal')">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3>⚖️ Terms &amp; Conditions</h3>
+        <button class="win-btn" onclick="closeModal('termsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <h4>1. Acceptance of Terms</h4>
+        <p>By downloading or using <b>Your AI Pet</b>, you agree to these Terms &amp; Conditions for personal productivity and self-tracking use.</p>
+        <h4>2. Bring Your Own API Key (BYOK)</h4>
+        <p>You are responsible for obtaining and securing your own Google Gemini API key and complying with Google AI Studio's rate limits and acceptable use policies.</p>
+        <h4>3. Responsible Screen Monitoring</h4>
+        <p>You should only run screen monitoring on devices you own or are authorized to monitor. Always pause monitoring before viewing confidential third-party or regulated data.</p>
+        <h4>4. No Warranty &amp; Limitation of Liability</h4>
+        <p>This software is provided "AS IS" without warranties of any kind. The developer is not liable for data loss, API quota charges, or inaccurate AI-generated productivity suggestions.</p>
+        <h4>5. Updates &amp; Open Source</h4>
+        <p>Features, default models, and compatibility may be updated across versions. You may inspect, modify, or uninstall the application at any time.</p>
       </div>
     </div>
   </div>
