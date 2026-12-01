@@ -1,7 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "web_ui",
-  "cleanUrls": true,
   "redirects": [
     {
       "source": "/download/AIDesktopPet-Windows.zip",
