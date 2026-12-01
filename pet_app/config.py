@@ -1,0 +1,90 @@
+"""Configuration management for the AI Desktop Pet."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+APP_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = APP_DIR / "data"
+SUMMARIES_DIR = DATA_DIR / "summaries"
+CONFIG_PATH = DATA_DIR / "config.json"
+DB_PATH = DATA_DIR / "activity.db"
+
+
+@dataclass
+class AppConfig:
+    """User-configurable settings for tracking, AI analysis, and the pet UI."""
+
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.6-flash"
+    summary_model: str = "gemini-3.6-flash"
+    capture_interval_sec: int = 5
+    deduplicate_unchanged: bool = True
+    diff_threshold_percent: float = 2.0
+    max_heartbeat_sec: int = 60
+    summary_hour: int = 22
+    summary_minute: int = 0
+    pet_character: str = "cat"
+    pet_scale: float = 1.0
+    pet_x: int = -1
+    pet_y: int = -1
+    summary_language: str = "hinglish"
+    screenshot_dir: str = r"D:\AI_Pet_Screenshots"
+    auto_delete_after_summary: bool = True
+    focus_nudge_enabled: bool = True
+    focus_nudge_minutes: int = 15
+    break_reminder_enabled: bool = True
+    break_reminder_minutes: int = 50
+    prompt_morning_goals: bool = True
+    voice_summary_enabled: bool = True
+    voice_name: str = "en-IN-NeerjaExpressiveNeural"
+    sleep_guard_enabled: bool = True
+    sleep_guard_hour: int = 23
+    sleep_guard_minute: int = 30
+    privacy_keywords: list[str] = field(
+        default_factory=lambda: [
+            "incognito",
+            "inprivate",
+            "password",
+            "1password",
+            "bitwarden",
+            "keepass",
+            "netbanking",
+            "otp",
+        ]
+    )
+
+    def resolve_api_key(self) -> str:
+        """Return configured API key or fall back to GEMINI_API_KEY env var."""
+        return (self.gemini_api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
+
+
+def ensure_data_dirs() -> None:
+    """Create local data and summaries directories if missing."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def load_config(path: Path = CONFIG_PATH) -> AppConfig:
+    """Load configuration from JSON, falling back to defaults."""
+    ensure_data_dirs()
+    if not path.exists():
+        cfg = AppConfig()
+        save_config(cfg, path)
+        return cfg
+
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        valid_fields = {k: v for k, v in raw.items() if k in AppConfig.__dataclass_fields__}
+        return AppConfig(**valid_fields)
+    except (OSError, json.JSONDecodeError, TypeError):
+        return AppConfig()
+
+
+def save_config(config: AppConfig, path: Path = CONFIG_PATH) -> None:
+    """Persist configuration to JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(asdict(config), indent=2), encoding="utf-8")
