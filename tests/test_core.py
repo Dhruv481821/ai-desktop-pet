@@ -479,6 +479,30 @@ def test_gemini_fallback_on_timeout() -> None:
     assert len(calls) == 2
 
 
+def test_web_ui_state_and_files(tmp_path: Path) -> None:
+    from pet_app.web_server import WEB_UI_DIR, WebUIState
+
+    assert (WEB_UI_DIR / "index.html").exists()
+    assert (WEB_UI_DIR / "assets" / "fox_happy.png").exists()
+
+    db = ActivityStorage(tmp_path / "web.db")
+    db.log_activity(
+        window_title="main.py",
+        process_name="Code.exe",
+        category="Coding",
+        summary="Building web dashboard",
+        productive=True,
+        focus_score=9,
+        duration_sec=600,
+        now=datetime(2026, 12, 1, 12, 0, 0),
+    )
+    state = WebUIState(db)
+    payload = state.build_status_payload("2026-12-01")
+    assert payload["productivity_pct"] == 100
+    assert payload["focus_time_str"] == "10m"
+    assert len(payload["timeline"]) == 1
+
+
 def test_deep_work_and_sleep_guard() -> None:
     _ensure_qapp()
     from pet_app.wellness import WellnessMonitor
