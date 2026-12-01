@@ -5,7 +5,7 @@
   "redirects": [
     {
       "source": "/download/AIDesktopPet-Windows.zip",
-      "destination": "https://github.com/Dhruv481821/ai-desktop-pet/releases/latest/download/AIDesktopPet-Windows.zip",
+      "destination": "https://j8galkjhvw9fvvfg.public.blob.vercel-storage.com/AIDesktopPet-Windows.zip",
       "permanent": false
     }
   ]
