@@ -73,6 +73,12 @@ create policy "Users read own subscription"
 create index if not exists idx_pet_catalog_rarity on public.pet_catalog (rarity, sort_order);
 create index if not exists idx_user_unlocked_pets_user on public.user_unlocked_pets (user_id);
 
+-- Explicit schema & table grants (secure: read-only for clients; writes require service_role)
+grant usage on schema public to anon, authenticated;
+grant select on public.pet_catalog to anon, authenticated;
+grant select on public.user_unlocked_pets to authenticated;
+grant select on public.subscriptions to authenticated;
+
 -- Seed Starter Catalog (3 Free + Normal + Rare + Super Rare)
 insert into public.pet_catalog (id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sort_order)
 values
