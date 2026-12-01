@@ -130,6 +130,18 @@ class _FakeGeminiClient:
         total = sum(d.get("total_sec", 0) for d in weekly_days)
         return f"# Weekly Wrapped {week_key}\n\nTotal {total}s tracked."
 
+    def ask_pet(
+        self,
+        question: str,
+        activities,
+        stats,
+        goals=None,
+        image_bytes=None,
+        language: str = "hinglish",
+        model: str = "gemini-3.6-flash",
+    ) -> str:
+        return f"Answer for '{question}': {len(activities)} entries tracked."
+
 
 def test_tracker_dedup_and_privacy_flow(tmp_path: Path) -> None:
     _ensure_qapp()
@@ -385,6 +397,62 @@ def test_portable_screenshot_dir_fallback(tmp_path: Path, monkeypatch) -> None:
 
     dlg = WelcomeSetupDialog(AppConfig())
     assert dlg.windowTitle() == "Welcome to AI Desktop Pet"
+
+
+def test_ask_pet_and_buddy_mode(tmp_path: Path) -> None:
+    _ensure_qapp()
+    from pet_app.buddy_dialog import BuddyAccountabilityDialog
+    from pet_app.buddy_sync import (
+        BuddyStats,
+        build_my_buddy_stats,
+        decode_buddy_card,
+        encode_buddy_card,
+        sync_with_shared_folder,
+    )
+    from pet_app.chat_dialog import AskPetDialog
+
+    db = ActivityStorage(tmp_path / "buddy.db")
+    db.log_activity(
+        window_title="Secret Window Title",
+        process_name="Code.exe",
+        category="Coding",
+        summary="Private coding detail",
+        productive=True,
+        focus_score=9,
+        duration_sec=1800,
+        now=datetime(2026, 12, 1, 11, 0, 0),
+    )
+
+    card = build_my_buddy_stats(db, "Dhruv", date_str="2026-12-01")
+    token = encode_buddy_card(card)
+    assert "Secret Window Title" not in token
+    assert "Private coding detail" not in token
+    decoded = decode_buddy_card(token)
+    assert decoded.user_name == "Dhruv"
+    assert decoded.productive_minutes == 30
+    assert decoded.productive_percent == 100
+
+    shared = tmp_path / "shared"
+    partner_card = BuddyStats(
+        user_name="Partner",
+        date_str="2026-12-01",
+        total_minutes=45,
+        productive_minutes=40,
+        productive_percent=89,
+        avg_focus_score=8.5,
+        goals_count=3,
+        updated_at="2026-12-01T11:30:00",
+    )
+    sync_with_shared_folder(shared, partner_card)
+    partners = sync_with_shared_folder(shared, card)
+    assert len(partners) == 1
+    assert partners[0].user_name == "Partner"
+
+    cfg = AppConfig(gemini_api_key="fake-key", buddy_name="Dhruv", buddy_sync_folder=str(shared))
+    chat = AskPetDialog(lambda: cfg, db, client_factory=_FakeGeminiClient)
+    assert chat.windowTitle() == "💬 Ask AI Pet"
+    buddy_dlg = BuddyAccountabilityDialog(lambda: cfg, db)
+    assert "Partner" in buddy_dlg._partner_lbl.text()
 
 
 def test_deep_work_and_sleep_guard() -> None:

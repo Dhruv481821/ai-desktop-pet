@@ -253,6 +253,51 @@ class GeminiClient:
         )
         return (response.text or "").strip()
 
+    def ask_pet(
+        self,
+        question: str,
+        activities: list[ActivityRecord],
+        stats: dict[str, Any],
+        goals: list[str] | None = None,
+        image_bytes: bytes | None = None,
+        language: str = "hinglish",
+        model: str = "gemini-3.6-flash",
+    ) -> str:
+        """Answer a user question using today's activity memory and optional live screen."""
+        timeline_lines = [
+            f"- [{a.timestamp.split('T')[-1][:5]} | {_format_duration(a.duration_sec)}] "
+            f"({a.category}, {a.process_name}): {a.summary}"
+            for a in activities[-120:]
+        ]
+        goals_txt = ", ".join(goals or []) or "None set"
+        lang_hint = (
+            "Reply in friendly, concise Hinglish (mix of easy Hindi + English)."
+            if language.lower() == "hinglish"
+            else "Reply in clear, friendly, concise English."
+        )
+        prompt = (
+            "You are the user's helpful AI Desktop Pet.\n"
+            f"{lang_hint}\n\n"
+            "Today's Tracked Context:\n"
+            f"- Total tracked: {_format_duration(stats.get('total_sec', 0))}\n"
+            f"- Productive time: {_format_duration(stats.get('productive_sec', 0))}\n"
+            f"- Avg focus: {stats.get('avg_focus_score', 0)}/10\n"
+            f"- Morning goals: {goals_txt}\n\n"
+            "Recent Timeline:\n" + ("\n".join(timeline_lines) or "- No activity logged yet today.") + "\n\n"
+            f"User's Question: {question.strip()}\n"
+            "Answer directly and accurately based on the timeline and/or attached live screen."
+        )
+        contents: list[Any] = [prompt]
+        if image_bytes:
+            contents = [types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), prompt]
+
+        response = self._generate_with_fallback(
+            preferred_model=model,
+            contents=contents,
+            config=types.GenerateContentConfig(temperature=0.4),
+        )
+        return (response.text or "").strip()
+
     def generate_weekly_summary(
         self,
         week_key: str,
@@ -311,5 +356,50 @@ class GeminiClient:
             preferred_model=model,
             contents=prompt,
             config=types.GenerateContentConfig(temperature=0.5),
+        )
+        return (response.text or "").strip()
+
+    def ask_pet(
+        self,
+        question: str,
+        activities: list[ActivityRecord],
+        stats: dict[str, Any],
+        goals: list[str] | None = None,
+        image_bytes: bytes | None = None,
+        language: str = "hinglish",
+        model: str = "gemini-3.6-flash",
+    ) -> str:
+        """Answer a user question using today's activity memory and optional live screen."""
+        timeline_lines = [
+            f"- [{a.timestamp.split('T')[-1][:5]} | {_format_duration(a.duration_sec)}] "
+            f"({a.category}, {a.process_name}): {a.summary}"
+            for a in activities[-120:]
+        ]
+        goals_txt = ", ".join(goals or []) or "None set"
+        lang_hint = (
+            "Reply in friendly, concise Hinglish (mix of easy Hindi + English)."
+            if language.lower() == "hinglish"
+            else "Reply in clear, friendly, concise English."
+        )
+        prompt = (
+            "You are the user's helpful AI Desktop Pet.\n"
+            f"{lang_hint}\n\n"
+            "Today's Tracked Context:\n"
+            f"- Total tracked: {_format_duration(stats.get('total_sec', 0))}\n"
+            f"- Productive time: {_format_duration(stats.get('productive_sec', 0))}\n"
+            f"- Avg focus: {stats.get('avg_focus_score', 0)}/10\n"
+            f"- Morning goals: {goals_txt}\n\n"
+            "Recent Timeline:\n" + ("\n".join(timeline_lines) or "- No activity logged yet today.") + "\n\n"
+            f"User's Question: {question.strip()}\n"
+            "Answer directly and accurately based on the timeline and/or attached live screen."
+        )
+        contents: list[Any] = [prompt]
+        if image_bytes:
+            contents = [types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), prompt]
+
+        response = self._generate_with_fallback(
+            preferred_model=model,
+            contents=contents,
+            config=types.GenerateContentConfig(temperature=0.4),
         )
         return (response.text or "").strip()

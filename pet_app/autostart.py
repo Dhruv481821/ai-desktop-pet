@@ -14,6 +14,8 @@ APP_RUN_VALUE_NAME = "AIDesktopPet"
 
 def build_autostart_command(app_dir: Path = APP_DIR) -> str:
     """Return the windowless command used to launch AI Desktop Pet on Windows login."""
+    if getattr(sys, "frozen", False):
+        return f'"{Path(sys.executable).resolve()}"'
     venv_pythonw = app_dir / ".venv" / "Scripts" / "pythonw.exe"
     if venv_pythonw.exists():
         exe = venv_pythonw

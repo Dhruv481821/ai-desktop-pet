@@ -13,9 +13,14 @@ An always-on-top animated Windows desktop companion powered by **PyQt6** and **G
 - **Sunday Night Weekly Wrapped**: Automatically compiles a 7-day **Weekly Wrapped** report every Sunday at 10:00 PM (`Right-click -> Weekly Wrapped`).
 - **Spoken 10 PM Summary**: Reads your Hinglish/English daily summary aloud via Edge Neural Voices (with offline Windows SAPI fallback).
 - **Late-Night Sleep Guard**: Gently switches to sleeping pose and nudges you to rest if active after `23:30` (configurable in Settings).
+- **Ask Pet Quick Chat**: Ask your pet anything about today's timeline or live screen (`Right-click -> Ask Pet (Chat)`).
+- **Buddy / Couple Accountability Mode**: Share high-level daily Focus Score %, Productive %, and Goals count with a partner via `PETBUDDY:` code or a shared OneDrive/Google Drive folder (`Right-click -> Buddy Mode`) — zero screenshots or private logs shared.
 - **Automatic Privacy Protection**: Skips screen capture automatically when active window titles contain privacy keywords (`incognito`, `inprivate`, `password`, `1password`, `bitwarden`, `netbanking`, `otp`), plus one-click **Pause / Privacy Mode**.
 
-## 1-Click Setup (Any Windows 10/11 PC)
+## Option A: Standalone `.exe` (No Python Required)
+Download `AIDesktopPet-Windows.zip` from **GitHub Releases**, extract it, and double-click **`AIDesktopPet.exe`**.
+
+## Option B: 1-Click Setup from Source (Any Windows 10/11 PC)
 1. Install **Python 3.10+** (from [python.org](https://www.python.org/downloads/), check *"Add python.exe to PATH"*).
 2. Download or clone this repository, then double-click **`install.bat`**:
    - Creates `.venv` and installs all dependencies

@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    APP_DIR = Path(sys.executable).resolve().parent
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
+else:
+    APP_DIR = Path(__file__).resolve().parent.parent
+    BUNDLE_DIR = APP_DIR
+
+ASSETS_DIR = BUNDLE_DIR / "pet_app" / "assets"
 DATA_DIR = APP_DIR / "data"
 SUMMARIES_DIR = DATA_DIR / "summaries"
 CONFIG_PATH = DATA_DIR / "config.json"
@@ -54,6 +62,8 @@ class AppConfig:
     sleep_guard_enabled: bool = True
     sleep_guard_hour: int = 23
     sleep_guard_minute: int = 30
+    buddy_name: str = "Me"
+    buddy_sync_folder: str = ""
     privacy_keywords: list[str] = field(
         default_factory=lambda: [
             "incognito",

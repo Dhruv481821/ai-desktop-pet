@@ -20,7 +20,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
-ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+from .config import ASSETS_DIR
 
 
 class DesktopPetWidget(QWidget):
@@ -32,6 +32,8 @@ class DesktopPetWidget(QWidget):
     open_timeline_requested = pyqtSignal()
     open_analytics_requested = pyqtSignal()
     open_goals_requested = pyqtSignal()
+    open_chat_requested = pyqtSignal()
+    open_buddy_requested = pyqtSignal()
     open_summary_requested = pyqtSignal()
     open_weekly_requested = pyqtSignal()
     generate_summary_now_requested = pyqtSignal()
@@ -205,6 +207,14 @@ class DesktopPetWidget(QWidget):
                 dw_menu.addAction(dw_act)
 
         menu.addSeparator()
+
+        chat_act = QAction("💬 Ask Pet (Chat)", menu)
+        chat_act.triggered.connect(self.open_chat_requested.emit)
+        menu.addAction(chat_act)
+
+        buddy_act = QAction("💞 Buddy Accountability Mode", menu)
+        buddy_act.triggered.connect(self.open_buddy_requested.emit)
+        menu.addAction(buddy_act)
 
         timeline_act = QAction("📊 Today's Activity Log", menu)
         timeline_act.triggered.connect(self.open_timeline_requested.emit)

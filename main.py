@@ -14,7 +14,9 @@ from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from pet_app.analytics_dialog import AnalyticsDashboardDialog, MorningGoalsDialog
-from pet_app.config import APP_DIR, AppConfig, load_config, save_config
+from pet_app.buddy_dialog import BuddyAccountabilityDialog
+from pet_app.chat_dialog import AskPetDialog
+from pet_app.config import APP_DIR, ASSETS_DIR, AppConfig, load_config, save_config
 from pet_app.pet_widget import DesktopPetWidget
 from pet_app.scheduler import DailySummaryScheduler
 from pet_app.screenshot_vault import ScreenshotVault
@@ -49,8 +51,7 @@ def create_tray_icon() -> QIcon:
 
 def load_app_icon() -> QIcon:
     """Load the custom multi-resolution AI Desktop Pet logo for Taskbar, Dialogs, and Tray."""
-    assets_dir = Path(APP_DIR) / "pet_app" / "assets"
-    for candidate in (assets_dir / "app_icon.ico", assets_dir / "app_icon.png"):
+    for candidate in (ASSETS_DIR / "app_icon.ico", ASSETS_DIR / "app_icon.png"):
         if candidate.exists():
             icon = QIcon(str(candidate))
             if not icon.isNull():
@@ -92,6 +93,8 @@ class PetApplicationController:
         self._timeline_dlg: TimelineDialog | None = None
         self._analytics_dlg: AnalyticsDashboardDialog | None = None
         self._summary_dlg: DailySummaryDialog | None = None
+        self._chat_dlg: AskPetDialog | None = None
+        self._buddy_dlg: BuddyAccountabilityDialog | None = None
         self._last_error_bubble_ts: float = 0.0
 
         self._setup_tray()
@@ -114,6 +117,14 @@ class PetApplicationController:
         dw_stop = QAction("⏹ Stop Deep Work Lock", dw_menu)
         dw_stop.triggered.connect(self.stop_deep_work)
         dw_menu.addAction(dw_stop)
+
+        chat_act = QAction("💬 Ask Pet (Chat)", menu)
+        chat_act.triggered.connect(self.open_chat)
+        menu.addAction(chat_act)
+
+        buddy_act = QAction("💞 Buddy Mode", menu)
+        buddy_act.triggered.connect(self.open_buddy)
+        menu.addAction(buddy_act)
 
         timeline_act = QAction("📊 Today's Activity Log", menu)
         timeline_act.triggered.connect(self.open_timeline)
@@ -163,6 +174,8 @@ class PetApplicationController:
         self.pet.open_timeline_requested.connect(self.open_timeline)
         self.pet.open_analytics_requested.connect(self.open_analytics)
         self.pet.open_goals_requested.connect(self.open_goals)
+        self.pet.open_chat_requested.connect(self.open_chat)
+        self.pet.open_buddy_requested.connect(self.open_buddy)
         self.pet.open_summary_requested.connect(self.open_summary)
         self.pet.open_weekly_requested.connect(self.open_weekly_wrapped)
         self.pet.generate_summary_now_requested.connect(self.generate_summary_now)
@@ -309,6 +322,21 @@ class PetApplicationController:
         today = datetime.now().strftime("%Y-%m-%d")
         dlg = MorningGoalsDialog(self.storage, today)
         dlg.exec()
+
+    def open_chat(self) -> None:
+        if self._chat_dlg is None:
+            self._chat_dlg = AskPetDialog(lambda: self.config, self.storage)
+        self._chat_dlg.show()
+        self._chat_dlg.raise_()
+        self._chat_dlg.activateWindow()
+
+    def open_buddy(self) -> None:
+        if self._buddy_dlg is None:
+            self._buddy_dlg = BuddyAccountabilityDialog(lambda: self.config, self.storage)
+        self._buddy_dlg.refresh_and_sync()
+        self._buddy_dlg.show()
+        self._buddy_dlg.raise_()
+        self._buddy_dlg.activateWindow()
 
     def _maybe_prompt_morning_goals(self) -> None:
         today = datetime.now().strftime("%Y-%m-%d")
