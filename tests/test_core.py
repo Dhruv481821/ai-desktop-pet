@@ -455,6 +455,30 @@ def test_ask_pet_and_buddy_mode(tmp_path: Path) -> None:
     assert "Partner" in buddy_dlg._partner_lbl.text()
 
 
+def test_gemini_fallback_on_timeout() -> None:
+    from types import SimpleNamespace
+    from pet_app.gemini_client import GeminiClient
+
+    client = GeminiClient("fake-key-for-unit-test")
+    calls: list[str] = []
+
+    def fake_generate_content(*, model, contents, config):
+        calls.append(model)
+        if len(calls) == 1:
+            raise TimeoutError("The read operation timed out")
+        return SimpleNamespace(text="Fallback reply OK")
+
+    client._client = SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate_content))
+    ans = client.ask_pet(
+        question="Aaj maine kya kiya?",
+        activities=[],
+        stats={"total_sec": 0, "productive_sec": 0, "avg_focus_score": 0},
+        model="gemini-3.6-flash",
+    )
+    assert ans == "Fallback reply OK"
+    assert len(calls) == 2
+
+
 def test_deep_work_and_sleep_guard() -> None:
     _ensure_qapp()
     from pet_app.wellness import WellnessMonitor

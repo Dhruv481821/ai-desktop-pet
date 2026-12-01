@@ -89,7 +89,7 @@ class GeminiClient:
             raise ValueError("Gemini API key is missing. Set GEMINI_API_KEY or configure it in Settings.")
         self._client = genai.Client(
             api_key=self._api_key,
-            http_options=types.HttpOptions(timeout=15000),
+            http_options=types.HttpOptions(timeout=30000),
         )
 
     def _generate_with_fallback(
@@ -108,11 +108,18 @@ class GeminiClient:
                     contents=contents,
                     config=config,
                 )
-            except (genai_errors.ServerError, genai_errors.ClientError) as exc:
+            except Exception as exc:
                 last_exc = exc
                 status = getattr(exc, "code", None)
-                # Fall back on high demand (503), timeout (504), rate limit (429), or deprecated model (404)
-                if status in (404, 429, 500, 503, 504) and idx < len(candidates) - 1:
+                err_name = type(exc).__name__.lower()
+                err_msg = str(exc).lower()
+                is_transient = (
+                    status in (404, 429, 500, 503, 504)
+                    or isinstance(exc, (TimeoutError, OSError))
+                    or "timeout" in err_name
+                    or "timed out" in err_msg
+                )
+                if is_transient and idx < len(candidates) - 1:
                     continue
                 raise
         if last_exc is not None:
@@ -267,7 +274,7 @@ class GeminiClient:
         timeline_lines = [
             f"- [{a.timestamp.split('T')[-1][:5]} | {_format_duration(a.duration_sec)}] "
             f"({a.category}, {a.process_name}): {a.summary}"
-            for a in activities[-120:]
+            for a in activities[-60:]
         ]
         goals_txt = ", ".join(goals or []) or "None set"
         lang_hint = (
@@ -373,7 +380,7 @@ class GeminiClient:
         timeline_lines = [
             f"- [{a.timestamp.split('T')[-1][:5]} | {_format_duration(a.duration_sec)}] "
             f"({a.category}, {a.process_name}): {a.summary}"
-            for a in activities[-120:]
+            for a in activities[-60:]
         ]
         goals_txt = ", ".join(goals or []) or "None set"
         lang_hint = (

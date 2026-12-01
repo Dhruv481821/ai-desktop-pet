@@ -135,7 +135,7 @@ class AskPetDialog(QDialog):
                 if not is_privacy_blocked(win.title, win.process_name, cfg.privacy_keywords):
                     try:
                         img = capture_primary_screen()
-                        img_bytes = encode_screenshot_jpeg(img)
+                        img_bytes = encode_screenshot_jpeg(img, max_width=960, quality=65)
                         img.close()
                     except ScreenUnavailableError:
                         img_bytes = None
