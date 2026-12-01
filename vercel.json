@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "web_ui",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/download/AIDesktopPet-Windows.zip",
+      "destination": "https://github.com/Dhruv481821/ai-desktop-pet/releases/latest/download/AIDesktopPet-Windows.zip",
+      "permanent": false
+    }
+  ]
+}
