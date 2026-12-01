@@ -354,6 +354,11 @@ def test_voice_markdown_cleanup_and_ui_smoke(tmp_path: Path) -> None:
         pet.repaint()
     pet.close()
 
+    import main as app_main
+
+    icon = app_main.load_app_icon()
+    assert not icon.isNull()
+
 
 def test_deep_work_and_sleep_guard() -> None:
     _ensure_qapp()

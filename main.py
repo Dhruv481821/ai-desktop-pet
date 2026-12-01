@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 import sys
 import time
 from datetime import datetime
+from pathlib import Path
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
@@ -24,7 +26,7 @@ from pet_app.wellness import WellnessMonitor
 
 
 def create_tray_icon() -> QIcon:
-    """Render a crisp 64x64 paw/orb icon in memory for the Windows system tray."""
+    """Render a fallback 64x64 icon in memory if asset files are unavailable."""
     pixmap = QPixmap(64, 64)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
@@ -33,19 +35,36 @@ def create_tray_icon() -> QIcon:
     painter.setBrush(QColor(79, 109, 245))
     painter.drawEllipse(4, 4, 56, 56)
     painter.setBrush(QColor(255, 255, 255))
-    # Cute cat-face silhouette in tray icon
     painter.drawEllipse(16, 20, 32, 26)
-    # Ears
     from PyQt6.QtCore import QPoint
 
     painter.drawPolygon([QPoint(17, 26), QPoint(16, 13), QPoint(27, 22)])
     painter.drawPolygon([QPoint(47, 26), QPoint(48, 13), QPoint(37, 22)])
-    # Eyes
     painter.setBrush(QColor(35, 42, 70))
     painter.drawEllipse(23, 28, 5, 6)
     painter.drawEllipse(36, 28, 5, 6)
     painter.end()
     return QIcon(pixmap)
+
+
+def load_app_icon() -> QIcon:
+    """Load the custom multi-resolution AI Desktop Pet logo for Taskbar, Dialogs, and Tray."""
+    assets_dir = Path(APP_DIR) / "pet_app" / "assets"
+    for candidate in (assets_dir / "app_icon.ico", assets_dir / "app_icon.png"):
+        if candidate.exists():
+            icon = QIcon(str(candidate))
+            if not icon.isNull():
+                return icon
+    return create_tray_icon()
+
+
+def _set_windows_app_id() -> None:
+    """Give Windows Taskbar a dedicated AppUserModelID instead of grouping under pythonw.exe."""
+    if os.name == "nt":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AIDesktopPet.App.1")
+        except Exception:
+            pass
 
 
 class PetApplicationController:
@@ -79,7 +98,7 @@ class PetApplicationController:
         self._connect_signals()
 
     def _setup_tray(self) -> None:
-        self.tray = QSystemTrayIcon(create_tray_icon(), self.app)
+        self.tray = QSystemTrayIcon(load_app_icon(), self.app)
         self.tray.setToolTip("AI Desktop Pet — Tracking every 5s")
 
         menu = QMenu()
@@ -470,7 +489,9 @@ class PetApplicationController:
 
 def main() -> int:
     os.chdir(APP_DIR)
+    _set_windows_app_id()
     app = QApplication(sys.argv)
+    app.setWindowIcon(load_app_icon())
     app.setQuitOnLastWindowClosed(False)
     controller = PetApplicationController(app)
     controller.start()
