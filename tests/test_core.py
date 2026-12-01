@@ -595,3 +595,33 @@ def test_sunday_weekly_wrapped(tmp_path: Path) -> None:
     assert f"Weekly Wrapped {wkey}" in md
     assert (sums / f"weekly_{wkey}.md").exists()
     assert sched.should_trigger_weekly_summary(sunday_dt) is False
+
+
+def test_foxdesk_sync_and_config_defaults(monkeypatch) -> None:
+    from pet_app import foxdesk_sync
+
+    cfg = AppConfig()
+    assert cfg.unlocked_pets == ["fox", "cat", "bot"]
+    assert cfg.vip_active is False
+
+    empty_res = foxdesk_sync.sync_unlocked_pets("")
+    assert empty_res.ok is False
+    assert empty_res.unlocked_pet_ids == ["fox", "cat", "bot"]
+
+    monkeypatch.setattr(
+        foxdesk_sync,
+        "_http_json",
+        lambda url, **kwargs: (
+            200,
+            {
+                "user": {"email": "dhruv@example.com"},
+                "hasActiveVip": True,
+                "unlockedPetIds": ["fox", "cat", "bot", "golden-kitsune"],
+            },
+        ),
+    )
+    res = foxdesk_sync.sync_unlocked_pets("fake-jwt-token")
+    assert res.ok is True
+    assert res.email == "dhruv@example.com"
+    assert res.vip_active is True
+    assert "golden-kitsune" in (res.unlocked_pet_ids or [])

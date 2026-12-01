@@ -64,6 +64,11 @@ class AppConfig:
     sleep_guard_minute: int = 30
     buddy_name: str = "Me"
     buddy_sync_folder: str = ""
+    foxdesk_api_base: str = "https://foxdesk-ai.vercel.app"
+    foxdesk_email: str = ""
+    foxdesk_access_token: str = ""
+    unlocked_pets: list[str] = field(default_factory=lambda: ["fox", "cat", "bot"])
+    vip_active: bool = False
     privacy_keywords: list[str] = field(
         default_factory=lambda: [
             "incognito",

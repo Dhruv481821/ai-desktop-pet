@@ -25,6 +25,12 @@ from PyQt6.QtWidgets import (
 
 from .autostart import is_autostart_enabled, set_autostart_enabled
 from .config import AppConfig
+from .foxdesk_sync import (
+    FREE_STARTER_PETS,
+    send_email_otp,
+    sync_unlocked_pets,
+    verify_email_otp,
+)
 from .storage import ActivityStorage
 
 DARK_DIALOG_QSS = """
@@ -342,9 +348,22 @@ class SettingsDialog(QDialog):
         form.addRow("Summary Language:", self._lang_combo)
 
         self._pet_combo = QComboBox()
-        self._pet_combo.addItems(["cat", "fox", "bot"])
+        unlocked = list(dict.fromkeys([*FREE_STARTER_PETS, *(config.unlocked_pets or [])]))
+        self._pet_combo.addItems(unlocked)
         self._pet_combo.setCurrentText(config.pet_character)
         form.addRow("Pet Character:", self._pet_combo)
+
+        account_row = QHBoxLayout()
+        self._account_label = QLabel(self._format_account_status())
+        self._account_label.setStyleSheet("color: #b7c4e6; font-size: 12px;")
+        self._sync_btn = QPushButton("Sign In / Sync Pets")
+        self._sync_btn.clicked.connect(self._open_account_sync)
+        self._store_btn = QPushButton("Pet Store")
+        self._store_btn.clicked.connect(self._open_pet_store)
+        account_row.addWidget(self._account_label, 1)
+        account_row.addWidget(self._sync_btn)
+        account_row.addWidget(self._store_btn)
+        form.addRow("FoxDesk Account:", account_row)
 
         self._privacy_edit = QLineEdit(", ".join(config.privacy_keywords))
         form.addRow("Privacy Skip Keywords:", self._privacy_edit)
@@ -443,6 +462,51 @@ class SettingsDialog(QDialog):
         btn_row.addWidget(cancel_btn)
         btn_row.addWidget(save_btn)
         layout.addLayout(btn_row)
+
+    def _format_account_status(self) -> str:
+        if self._config.foxdesk_email:
+            vip = " · VIP" if self._config.vip_active else ""
+            count = len(self._config.unlocked_pets or FREE_STARTER_PETS)
+            return f"{self._config.foxdesk_email}{vip} ({count} pets)"
+        return "Not signed in (3 free pets)"
+
+    def _open_pet_store(self) -> None:
+        import webbrowser
+
+        webbrowser.open(f"{self._config.foxdesk_api_base.rstrip('/')}/#store")
+
+    def _open_account_sync(self) -> None:
+        if self._config.foxdesk_access_token:
+            res = sync_unlocked_pets(
+                self._config.foxdesk_access_token,
+                self._config.foxdesk_api_base,
+            )
+            if res.ok and res.unlocked_pet_ids:
+                self._config.unlocked_pets = res.unlocked_pet_ids
+                self._config.vip_active = res.vip_active
+                if res.email:
+                    self._config.foxdesk_email = res.email
+                self._refresh_pet_combo()
+                self._account_label.setText(self._format_account_status())
+                QMessageBox.information(
+                    self,
+                    "Pets Synced",
+                    f"Synced {len(res.unlocked_pet_ids)} unlocked pets from FoxDesk AI!",
+                )
+                return
+
+        dlg = FoxDeskLoginDialog(self._config, self)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self._refresh_pet_combo()
+            self._account_label.setText(self._format_account_status())
+
+    def _refresh_pet_combo(self) -> None:
+        current = self._pet_combo.currentText()
+        unlocked = list(dict.fromkeys([*FREE_STARTER_PETS, *(self._config.unlocked_pets or [])]))
+        self._pet_combo.clear()
+        self._pet_combo.addItems(unlocked)
+        if current in unlocked:
+            self._pet_combo.setCurrentText(current)
 
     def _accept_and_apply(self) -> None:
         model_name = self._model_combo.currentText().strip() or "gemini-3.6-flash"
@@ -574,4 +638,85 @@ class WelcomeSetupDialog(QDialog):
         self._config.summary_hour = self._hour_spin.value()
         self._config.summary_minute = self._min_spin.value()
         set_autostart_enabled(self._autostart_check.isChecked())
+        self.accept()
+
+
+class FoxDeskLoginDialog(QDialog):
+    """Email OTP login dialog to sync unlocked pets from FoxDesk AI."""
+
+    def __init__(self, config: AppConfig, parent=None) -> None:
+        super().__init__(parent)
+        self._config = config
+        self.setWindowTitle("FoxDesk Account Sign In")
+        self.resize(420, 240)
+        self.setStyleSheet(DARK_DIALOG_QSS)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(10)
+
+        info = QLabel(
+            "Sign in with the same email you use on foxdesk-ai.vercel.app "
+            "to unlock and sync your purchased & VIP Pass pets."
+        )
+        info.setWordWrap(True)
+        info.setStyleSheet("color: #b7c4e6; font-size: 12px;")
+        layout.addWidget(info)
+
+        form = QFormLayout()
+        email_row = QHBoxLayout()
+        self._email_edit = QLineEdit(config.foxdesk_email)
+        self._email_edit.setPlaceholderText("you@example.com")
+        send_btn = QPushButton("Send Code")
+        send_btn.clicked.connect(self._on_send_code)
+        email_row.addWidget(self._email_edit, 1)
+        email_row.addWidget(send_btn)
+        form.addRow("Email:", email_row)
+
+        self._otp_edit = QLineEdit()
+        self._otp_edit.setPlaceholderText("6-digit code from your email")
+        form.addRow("Login Code:", self._otp_edit)
+        layout.addLayout(form)
+
+        self._status_lbl = QLabel("")
+        self._status_lbl.setWordWrap(True)
+        self._status_lbl.setStyleSheet("color: #86efac; font-size: 12px;")
+        layout.addWidget(self._status_lbl)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch(1)
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(self.reject)
+        verify_btn = QPushButton("Verify && Sync Pets")
+        verify_btn.clicked.connect(self._on_verify)
+        btn_row.addWidget(cancel_btn)
+        btn_row.addWidget(verify_btn)
+        layout.addLayout(btn_row)
+
+    def _on_send_code(self) -> None:
+        ok, msg = send_email_otp(self._email_edit.text())
+        self._status_lbl.setStyleSheet(
+            f"color: {'#86efac' if ok else '#fca5a5'}; font-size: 12px;"
+        )
+        self._status_lbl.setText(msg)
+
+    def _on_verify(self) -> None:
+        email = self._email_edit.text().strip()
+        code = self._otp_edit.text().strip()
+        ok, token, err = verify_email_otp(email, code)
+        if not ok:
+            self._status_lbl.setStyleSheet("color: #fca5a5; font-size: 12px;")
+            self._status_lbl.setText(err)
+            return
+
+        res = sync_unlocked_pets(token, self._config.foxdesk_api_base)
+        if not res.ok:
+            self._status_lbl.setStyleSheet("color: #fca5a5; font-size: 12px;")
+            self._status_lbl.setText(res.error or "Could not sync pets.")
+            return
+
+        self._config.foxdesk_email = res.email or email
+        self._config.foxdesk_access_token = token
+        self._config.unlocked_pets = res.unlocked_pet_ids or list(FREE_STARTER_PETS)
+        self._config.vip_active = res.vip_active
         self.accept()
