@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Crown,
@@ -27,9 +27,36 @@ interface PetStoreClientProps {
 
 type RarityFilter = "all" | PetRarity;
 
+interface RazorpayResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayWindow extends Window {
+  Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const w = window as RazorpayWindow;
+    if (w.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [filter, setFilter] = useState<RarityFilter>("all");
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [hasVip, setHasVip] = useState(false);
   const [unlockedIds, setUnlockedIds] = useState<Set<string>>(
     () => new Set(FREE_STARTER_IDS)
   );
@@ -37,9 +64,20 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [emailInput, setEmailInput] = useState("");
   const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [purchaseNotice, setPurchaseNotice] = useState<string | null>(null);
 
   const supabaseConfigured = isSupabaseConfigured();
+
+  const refreshMyPets = useCallback(async () => {
+    const res = await fetch("/api/my-pets");
+    if (!res.ok) return;
+    const json = await res.json();
+    if (Array.isArray(json.unlockedPetIds)) {
+      setUnlockedIds(new Set(json.unlockedPetIds));
+    }
+    setHasVip(Boolean(json.hasActiveVip));
+  }, []);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -56,15 +94,10 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
 
       if (user) {
         setUserEmail(user.email ?? "Signed-in User");
-        const res = await fetch("/api/my-pets");
-        if (res.ok) {
-          const json = await res.json();
-          if (active && Array.isArray(json.unlockedPetIds)) {
-            setUnlockedIds(new Set(json.unlockedPetIds));
-          }
-        }
+        await refreshMyPets();
       } else {
         setUserEmail(null);
+        setHasVip(false);
         setUnlockedIds(new Set(FREE_STARTER_IDS));
       }
     }
@@ -81,7 +114,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [refreshMyPets]);
 
   const filteredPets = useMemo(() => {
     if (filter === "all") return initialPets;
@@ -137,23 +170,95 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
     if (!supabase) return;
     await supabase.auth.signOut();
     setUserEmail(null);
+    setHasVip(false);
     setUnlockedIds(new Set(FREE_STARTER_IDS));
   }
 
+  async function startCheckout(
+    itemType: "pet" | "vip_monthly" | "vip_yearly",
+    petId?: string,
+    label?: string
+  ) {
+    if (!userEmail) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const busyKey = petId ?? itemType;
+    setCheckoutBusyId(busyKey);
+    setPurchaseNotice(null);
+
+    try {
+      const orderRes = await fetch("/api/payments/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemType, petId }),
+      });
+
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
+        setPurchaseNotice(
+          orderData.error || "Unable to start checkout right now."
+        );
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      const RazorpayCtor = (window as RazorpayWindow).Razorpay;
+      if (!loaded || !RazorpayCtor) {
+        setPurchaseNotice("Failed to load Razorpay Checkout script.");
+        return;
+      }
+
+      const rzp = new RazorpayCtor({
+        key: orderData.keyId,
+        amount: orderData.amountPaise,
+        currency: orderData.currency,
+        name: "FoxDesk AI",
+        description: orderData.itemName ?? label ?? "FoxDesk Companion Unlock",
+        order_id: orderData.orderId,
+        prefill: {
+          email: orderData.userEmail ?? userEmail ?? undefined,
+        },
+        theme: {
+          color: "#f97316",
+        },
+        handler: async (response: RazorpayResponse) => {
+          const verifyRes = await fetch("/api/payments/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(response),
+          });
+          const verifyJson = await verifyRes.json();
+          if (verifyRes.ok && verifyJson.ok) {
+            await refreshMyPets();
+            setPurchaseNotice(
+              `Payment verified! ${orderData.itemName} is now unlocked on your FoxDesk account.`
+            );
+          } else {
+            setPurchaseNotice(
+              verifyJson.error || "Payment verification failed."
+            );
+          }
+        },
+      });
+
+      rzp.open();
+    } catch {
+      setPurchaseNotice("Network error while creating payment order.");
+    } finally {
+      setCheckoutBusyId(null);
+    }
+  }
+
   function handleUnlockClick(pet: PetCatalogItem) {
-    if (unlockedIds.has(pet.id)) {
+    if (unlockedIds.has(pet.id) || hasVip) {
       setPurchaseNotice(
         `${pet.name} is already unlocked on your account! Open AIDesktopPet.exe to switch to it.`
       );
       return;
     }
-    if (!userEmail) {
-      setAuthModalOpen(true);
-      return;
-    }
-    setPurchaseNotice(
-      `${pet.name} (${RARITY_META[pet.rarity].label} — ₹${pet.price_inr}) is ready for Step 2 (Razorpay/Stripe Checkout). Your account (${userEmail}) is synced!`
-    );
+    void startCheckout("pet", pet.id, pet.name);
   }
 
   const tabs: { id: RarityFilter; label: string }[] = [
@@ -166,7 +271,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
 
   return (
     <section id="store" className="py-16 px-4 max-w-6xl mx-auto w-full">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-orange-300 text-xs font-medium mb-3">
             <Crown className="w-3.5 h-3.5" />
@@ -177,7 +282,8 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
           </h2>
           <p className="text-slate-400 mt-1 text-sm max-w-2xl">
             Start free with Fox, Tabby Kitten, and Owl Bot. Unlock Normal, Rare,
-            and Super Rare companions synced directly to your FoxDesk account.
+            and Super Rare companions via UPI/Card or get the VIP All-Access
+            Pass.
           </p>
         </div>
 
@@ -203,6 +309,56 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
               <LogIn className="w-4 h-4 text-orange-400" />
               Sign In to Sync Pets
             </button>
+          )}
+        </div>
+      </div>
+
+      {/* VIP All-Access Pass Banner */}
+      <div className="mb-6 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-purple-500/15 border border-amber-400/30 p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+            <Crown className="w-4 h-4" />
+            VIP All-Access Pass
+          </div>
+          <h3 className="text-lg font-bold text-white mt-0.5">
+            Unlock Every Normal, Rare &amp; Super Rare Pet Instantly
+          </h3>
+          <p className="text-xs text-slate-300 mt-1">
+            Includes all current &amp; upcoming 100+ companions + automatic sync
+            with AIDesktopPet.exe.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          {hasVip ? (
+            <span className="px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" />
+              VIP Pass Active
+            </span>
+          ) : (
+            <>
+              <button
+                onClick={() =>
+                  void startCheckout("vip_monthly", undefined, "VIP Monthly")
+                }
+                disabled={checkoutBusyId === "vip_monthly"}
+                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs transition cursor-pointer disabled:opacity-60"
+              >
+                {checkoutBusyId === "vip_monthly"
+                  ? "Opening..."
+                  : "VIP Monthly · ₹99/mo"}
+              </button>
+              <button
+                onClick={() =>
+                  void startCheckout("vip_yearly", undefined, "VIP Yearly")
+                }
+                disabled={checkoutBusyId === "vip_yearly"}
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-xs transition cursor-pointer disabled:opacity-60"
+              >
+                {checkoutBusyId === "vip_yearly"
+                  ? "Opening..."
+                  : "VIP Yearly · ₹499/yr"}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -243,7 +399,8 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {filteredPets.map((pet) => {
           const meta = RARITY_META[pet.rarity];
-          const isUnlocked = unlockedIds.has(pet.id) || pet.is_free;
+          const isUnlocked = unlockedIds.has(pet.id) || pet.is_free || hasVip;
+          const isBusy = checkoutBusyId === pet.id;
 
           return (
             <div
@@ -280,7 +437,8 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
 
               <button
                 onClick={() => handleUnlockClick(pet)}
-                className={`mt-4 w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                disabled={isBusy}
+                className={`mt-4 w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60 ${
                   isUnlocked
                     ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20"
                     : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
@@ -294,7 +452,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                 ) : (
                   <>
                     <Lock className="w-3.5 h-3.5" />
-                    Unlock · ₹{pet.price_inr}
+                    {isBusy ? "Opening Checkout..." : `Unlock · ₹${pet.price_inr}`}
                   </>
                 )}
               </button>

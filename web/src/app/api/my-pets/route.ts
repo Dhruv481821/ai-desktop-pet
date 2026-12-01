@@ -53,6 +53,21 @@ export async function GET(request: Request) {
     unlockedSet.add(row.pet_id);
   }
 
+  const hasActiveVip =
+    subRow?.status === "active" &&
+    (!subRow.current_period_end ||
+      new Date(subRow.current_period_end).getTime() > Date.now());
+
+  if (hasActiveVip) {
+    const { data: allPets } = await supabase
+      .from("pet_catalog")
+      .select("id")
+      .eq("is_active", true);
+    for (const p of allPets ?? []) {
+      unlockedSet.add(p.id);
+    }
+  }
+
   return NextResponse.json({
     user: {
       id: user.id,
@@ -63,6 +78,7 @@ export async function GET(request: Request) {
       status: "inactive",
       current_period_end: null,
     },
+    hasActiveVip,
     unlockedPetIds: Array.from(unlockedSet),
     unlockedDetails: unlockedRows ?? [],
   });
