@@ -19,7 +19,15 @@ FALLBACK_MODELS = (
     "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
 )
+
+
+def _is_quota_error(exc: Exception) -> bool:
+    status = getattr(exc, "code", None)
+    msg = str(exc).lower()
+    return status == 429 or "resource_exhausted" in msg or "quota" in msg
 
 CATEGORIES = (
     "Coding",
@@ -253,57 +261,23 @@ class GeminiClient:
             "Be honest, data-backed from the logs above, and encouraging."
         )
 
-        response = self._generate_with_fallback(
-            preferred_model=model,
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=0.5),
-        )
-        return (response.text or "").strip()
-
-    def ask_pet(
-        self,
-        question: str,
-        activities: list[ActivityRecord],
-        stats: dict[str, Any],
-        goals: list[str] | None = None,
-        image_bytes: bytes | None = None,
-        language: str = "hinglish",
-        model: str = "gemini-3.6-flash",
-    ) -> str:
-        """Answer a user question using today's activity memory and optional live screen."""
-        timeline_lines = [
-            f"- [{a.timestamp.split('T')[-1][:5]} | {_format_duration(a.duration_sec)}] "
-            f"({a.category}, {a.process_name}): {a.summary}"
-            for a in activities[-60:]
-        ]
-        goals_txt = ", ".join(goals or []) or "None set"
-        lang_hint = (
-            "Reply in friendly, concise Hinglish (mix of easy Hindi + English)."
-            if language.lower() == "hinglish"
-            else "Reply in clear, friendly, concise English."
-        )
-        prompt = (
-            "You are the user's helpful AI Desktop Pet.\n"
-            f"{lang_hint}\n\n"
-            "Today's Tracked Context:\n"
-            f"- Total tracked: {_format_duration(stats.get('total_sec', 0))}\n"
-            f"- Productive time: {_format_duration(stats.get('productive_sec', 0))}\n"
-            f"- Avg focus: {stats.get('avg_focus_score', 0)}/10\n"
-            f"- Morning goals: {goals_txt}\n\n"
-            "Recent Timeline:\n" + ("\n".join(timeline_lines) or "- No activity logged yet today.") + "\n\n"
-            f"User's Question: {question.strip()}\n"
-            "Answer directly and accurately based on the timeline and/or attached live screen."
-        )
-        contents: list[Any] = [prompt]
-        if image_bytes:
-            contents = [types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), prompt]
-
-        response = self._generate_with_fallback(
-            preferred_model=model,
-            contents=contents,
-            config=types.GenerateContentConfig(temperature=0.4),
-        )
-        return (response.text or "").strip()
+        try:
+            response = self._generate_with_fallback(
+                preferred_model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(temperature=0.5),
+            )
+            return (response.text or "").strip()
+        except Exception as exc:
+            if not _is_quota_error(exc):
+                raise
+            return _build_offline_daily_summary(
+                date_str=date_str,
+                activities=activities,
+                stats=stats,
+                goals=goal_list,
+                language=language,
+            )
 
     def generate_weekly_summary(
         self,
@@ -359,12 +333,23 @@ class GeminiClient:
             "3. **Sabse Bada Distraction Pattern**\n"
             "4. **Agle Hafte Ke 3 Winning Habits**"
         )
-        response = self._generate_with_fallback(
-            preferred_model=model,
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=0.5),
-        )
-        return (response.text or "").strip()
+        try:
+            response = self._generate_with_fallback(
+                preferred_model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(temperature=0.5),
+            )
+            return (response.text or "").strip()
+        except Exception as exc:
+            if not _is_quota_error(exc):
+                raise
+            return (
+                f"# Weekly Wrapped {week_key} (Offline Summary)\n\n"
+                "> Note: Gemini daily free-tier quota was reached, so this report was generated locally.\n\n"
+                f"- **Weekly Total Tracked:** {_format_duration(total_sec)}\n"
+                f"- **Weekly Productive Time:** {_format_duration(sum(d.get('productive_sec', 0) for d in weekly_days))}\n\n"
+                "### Day-by-Day\n" + ("\n".join(day_lines) or "- No activity logged.")
+            )
 
     def ask_pet(
         self,
@@ -404,9 +389,103 @@ class GeminiClient:
         if image_bytes:
             contents = [types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"), prompt]
 
-        response = self._generate_with_fallback(
-            preferred_model=model,
-            contents=contents,
-            config=types.GenerateContentConfig(temperature=0.4),
-        )
-        return (response.text or "").strip()
+        try:
+            response = self._generate_with_fallback(
+                preferred_model=model,
+                contents=contents,
+                config=types.GenerateContentConfig(temperature=0.4),
+            )
+            return (response.text or "").strip()
+        except Exception as exc:
+            if not _is_quota_error(exc):
+                raise
+            return (
+                f"Aaj ka Gemini free-tier daily quota full ho gaya hai, par local logs ke hisaab se: "
+                f"Total tracked {_format_duration(stats.get('total_sec', 0))}, "
+                f"Productive {_format_duration(stats.get('productive_sec', 0))}, "
+                f"Avg focus {stats.get('avg_focus_score', 0)}/10."
+            )
+
+
+def _build_offline_daily_summary(
+    *,
+    date_str: str,
+    activities: list[ActivityRecord],
+    stats: dict[str, Any],
+    goals: list[str],
+    language: str,
+) -> str:
+    """Build a complete local Markdown daily summary when Gemini quota is exhausted."""
+    total_sec = int(stats.get("total_sec", 0) or 0)
+    prod_sec = int(stats.get("productive_sec", 0) or 0)
+    avg_focus = stats.get("avg_focus_score", 0)
+    by_cat = stats.get("by_category_sec", {}) or {}
+    by_proc = stats.get("by_process_sec", {}) or {}
+
+    cat_lines = [
+        f"- **{cat}:** {_format_duration(int(sec))}"
+        for cat, sec in list(by_cat.items())[:6]
+    ] or ["- No categories tracked yet"]
+
+    proc_lines = [
+        f"- **{proc}:** {_format_duration(int(sec))}"
+        for proc, sec in list(by_proc.items())[:6]
+    ] or ["- No apps tracked yet"]
+
+    recent_lines = [
+        f"- `{a.timestamp.split('T')[-1][:5]}` **[{a.category}]** ({a.process_name}) — {a.summary}"
+        for a in activities[-12:]
+    ] or ["- No activity blocks logged today."]
+
+    distractions = [a for a in activities if not a.productive]
+    distraction_sec = sum(a.duration_sec for a in distractions)
+
+    is_hinglish = language.lower() == "hinglish"
+    note = (
+        "> ⚠️ **Offline Local Report:** Aaj ka Gemini free-tier daily quota (20 req/day) full ho gaya tha, "
+        "isliye aapke local `activity.db` logs se ye report bina error ke generate ki gayi hai."
+        if is_hinglish
+        else "> ⚠️ **Offline Local Report:** Today's Gemini free-tier daily quota was reached, "
+        "so this report was generated directly from your local `activity.db` logs."
+    )
+
+    lines = [
+        f"# Daily Review — {date_str}",
+        "",
+        note,
+        "",
+        "## 1. Aaj Aapne Kya-Kya Kiya (Today's Story & Timeline)",
+        f"- **Total Tracked Time:** {_format_duration(total_sec)}",
+        f"- **Productive Time:** {_format_duration(prod_sec)}",
+        f"- **Average Focus Score:** {avg_focus}/10",
+        "",
+        "### Top Categories",
+        *cat_lines,
+        "",
+        "### Top Apps",
+        *proc_lines,
+        "",
+        "### Recent Activity Highlights",
+        *recent_lines,
+        "",
+        "## 2. Aaj Ke Highlights & Wins",
+        f"- Aapne aaj **{_format_duration(prod_sec)}** productive kaam par focus kiya.",
+        "",
+        "## 3. Kahan Better Kar Sakte The (Areas to Improve)",
+        (
+            f"- Distraction / non-productive time: **{_format_duration(distraction_sec)}**."
+            if distraction_sec > 0
+            else "- Aaj koi major distraction log nahi hua — awesome discipline!"
+        ),
+        "",
+        "## 4. Kal Ke Liye 3 Practical Action Items",
+        "1. Sabse pehla important task morning mein Deep Work Lock ke saath start karein.",
+        "2. Har 50 min ke baad chota eye-rest break lein.",
+        "3. Free-tier quota bachane ke liye Settings mein capture interval 10–15 sec ya deduplication on rakhein.",
+    ]
+
+    if goals:
+        lines.extend(["", "## 5. Aaj Ke Morning Goals"])
+        lines.extend(f"- [ ] {g}" for g in goals)
+
+    return "\n".join(lines)

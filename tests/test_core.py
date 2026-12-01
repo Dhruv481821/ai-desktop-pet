@@ -625,3 +625,32 @@ def test_foxdesk_sync_and_config_defaults(monkeypatch) -> None:
     assert res.email == "dhruv@example.com"
     assert res.vip_active is True
     assert "golden-kitsune" in (res.unlocked_pet_ids or [])
+
+
+def test_daily_summary_quota_fallback(tmp_path: Path) -> None:
+    from pet_app.gemini_client import GeminiClient
+
+    db = ActivityStorage(tmp_path / "quota.db")
+    db.log_activity(
+        window_title="main.py",
+        process_name="Code.exe",
+        category="Coding",
+        summary="Fixing quota fallback",
+        productive=True,
+        focus_score=9,
+        duration_sec=120,
+        now=datetime(2026, 12, 1, 18, 0, 0),
+    )
+
+    client = GeminiClient("fake-key")
+
+    def _raise_429(**kwargs):
+        raise RuntimeError("429 RESOURCE_EXHAUSTED. Quota exceeded.")
+
+    client._generate_with_fallback = _raise_429  # type: ignore[method-assign]
+    acts = db.get_day_activities("2026-12-01")
+    stats = db.get_day_stats("2026-12-01")
+    md = client.generate_daily_summary("2026-12-01", acts, stats, goals=["Ship fix"])
+    assert "Offline Local Report" in md
+    assert "Fixing quota fallback" in md
+    assert "Ship fix" in md
