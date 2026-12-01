@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your AI Pet — Glassmorphic Dashboard</title>
+  <title>Your AI Pet — Your Desktop. Your AI Companion.</title>
   <link rel="icon" type="image/png" href="assets/app_icon.png" />
   <style>
     :root {
-      --glass-bg: rgba(24, 28, 44, 0.72);
+      --glass-bg: rgba(24, 28, 44, 0.74);
       --glass-card: rgba(30, 35, 54, 0.68);
       --glass-border: rgba(255, 255, 255, 0.12);
       --text-main: #f3f6ff;
@@ -15,9 +15,11 @@
       --accent-green: #2fe08b;
       --accent-blue: #6b8cff;
       --accent-amber: #ffbe55;
+      --accent-danger: #ff6b6b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -25,157 +27,268 @@
       min-height: 100vh;
       overflow-x: hidden;
       background:
-        radial-gradient(circle at 22% 52%, rgba(255, 145, 77, 0.28), transparent 42%),
-        radial-gradient(circle at 75% 22%, rgba(82, 114, 255, 0.22), transparent 48%),
-        linear-gradient(165deg, #10162b 0%, #1d2542 42%, #312c46 72%, #4a3a3e 100%);
+        radial-gradient(circle at 20% 25%, rgba(255, 145, 77, 0.25), transparent 40%),
+        radial-gradient(circle at 78% 18%, rgba(82, 114, 255, 0.22), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(47, 224, 139, 0.10), transparent 50%),
+        linear-gradient(165deg, #10162b 0%, #1a213d 45%, #2b2640 76%, #3d3139 100%);
       position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 28px;
     }
 
-    /* Subtle twilight mountain silhouette backdrop */
     .mountains {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.45;
+      opacity: 0.42;
     }
 
-    /* Top-right screenshot captured toast */
+    /* Sticky Glass Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(16, 21, 38, 0.78);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+    .nav-brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .nav-links { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-cta {
+      background: #4f6df5;
+      color: #fff !important;
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-weight: 600 !important;
+    }
+    .nav-cta:hover { background: #627df7; }
+
+    /* Top-right live toast */
     .toast-pill {
       position: fixed;
-      top: 22px;
-      right: 24px;
-      z-index: 20;
+      top: 72px;
+      right: 22px;
+      z-index: 25;
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 11px 18px;
-      border-radius: 16px;
+      padding: 10px 16px;
+      border-radius: 15px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-      transition: transform 0.3s ease, opacity 0.3s ease;
+      transition: transform 0.25s ease, border-color 0.25s ease;
     }
     .toast-pill.flash {
       transform: translateY(-2px) scale(1.02);
-      border-color: rgba(47, 224, 139, 0.55);
+      border-color: rgba(47, 224, 139, 0.6);
     }
     .toast-check {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       background: var(--accent-green);
       color: #0b1914;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 14px;
-      flex-shrink: 0;
+      font-size: 13px;
     }
-    .toast-check.paused {
-      background: #647091;
-      color: #eef2ff;
-    }
-    .toast-title { font-size: 13px; font-weight: 600; }
-    .toast-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+    .toast-check.paused { background: #647091; color: #eef2ff; }
+    .toast-title { font-size: 12.5px; font-weight: 600; }
+    .toast-sub { font-size: 11px; color: var(--text-muted); }
 
-    /* Main layout stage */
-    .stage {
+    .container {
       position: relative;
       z-index: 5;
-      width: 100%;
-      max-width: 980px;
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 44px;
-      align-items: center;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 36px 24px 72px;
     }
 
-    /* Left: Floating Fox + Bubble + Context Menu */
-    .fox-zone {
+    section { margin-bottom: 72px; }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .section-heading h2 { font-size: 28px; margin-bottom: 8px; }
+    .section-heading p { color: var(--text-muted); font-size: 14.5px; }
+
+    /* 1. HERO SECTION */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+      padding: 28px 32px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      backdrop-filter: blur(22px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--accent-green);
+      background: rgba(47, 224, 139, 0.12);
+      border: 1px solid rgba(47, 224, 139, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .hero h1 {
+      font-size: 40px;
+      line-height: 1.14;
+      letter-spacing: -0.6px;
+      margin-bottom: 14px;
+    }
+    .hero p {
+      color: #c2cce8;
+      font-size: 15.5px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      background: linear-gradient(135deg, #4f6df5, #6c86ff);
+      color: #fff;
+      text-decoration: none;
+      border: none;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(79, 109, 245, 0.38);
+      transition: transform 0.2s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: #eef2ff;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 13px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.13); }
+    .hero-fox-box {
       display: flex;
       flex-direction: column;
       align-items: center;
       position: relative;
     }
+    .hero-fox-glow {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 145, 77, 0.28), transparent 70%);
+      display: grid;
+      place-items: center;
+    }
+    .hero-fox-img {
+      width: 190px;
+      height: 190px;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.45));
+      animation: floatFox 3.2s ease-in-out infinite;
+    }
 
+    /* 2. LIVE FOX DASHBOARD */
+    .stage {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .fox-zone { display: flex; flex-direction: column; align-items: center; position: relative; }
     .speech-bubble {
-      background: rgba(24, 28, 44, 0.85);
+      background: rgba(24, 28, 44, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(14px);
       padding: 10px 18px;
       border-radius: 16px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       position: relative;
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
-      align-self: flex-end;
-      margin-right: 10px;
-      transition: all 0.25s ease;
     }
     .speech-bubble::after {
       content: "";
       position: absolute;
-      bottom: -7px;
+      bottom: -6px;
       left: 34px;
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       background: rgba(24, 28, 44, 0.9);
       border-right: 1px solid rgba(255, 255, 255, 0.14);
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       transform: rotate(45deg);
     }
-
     .fox-stage {
       position: relative;
-      width: 190px;
-      height: 190px;
+      width: 176px;
+      height: 176px;
       display: grid;
       place-items: center;
       cursor: pointer;
     }
     .fox-sparkles {
       position: absolute;
-      top: 18px;
-      left: 16px;
-      width: 28px;
-      height: 28px;
+      top: 14px;
+      left: 14px;
+      width: 26px;
+      height: 26px;
       pointer-events: none;
-      opacity: 0.95;
       transition: opacity 0.25s ease;
     }
     .fox-img {
-      width: 170px;
-      height: 170px;
+      width: 160px;
+      height: 160px;
       object-fit: contain;
       filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.45));
       animation: floatFox 3.2s ease-in-out infinite;
-      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
     }
-    .fox-img.paused {
-      opacity: 0.62;
-      filter: grayscale(0.25) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.35));
-    }
+    .fox-img.paused { opacity: 0.62; filter: grayscale(0.25) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.35)); }
     @keyframes floatFox {
       0%, 100% { transform: translateY(0px) scale(1); }
       50% { transform: translateY(-6px) scale(1.015); }
     }
-
-    /* Expression Pills */
-    .expr-pills {
-      display: flex;
-      gap: 6px;
-      margin: 6px 0 14px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
+    .expr-pills { display: flex; gap: 6px; margin: 6px 0 14px; flex-wrap: wrap; justify-content: center; }
     .expr-pill {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -184,339 +297,218 @@
       padding: 4px 10px;
       border-radius: 999px;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
     .expr-pill.active, .expr-pill:hover {
       background: rgba(107, 140, 255, 0.28);
       border-color: rgba(107, 140, 255, 0.65);
       color: #fff;
     }
-
-    /* Floating Glassmorphic Context Menu */
     .pet-menu {
-      width: 230px;
+      width: 226px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
       border-radius: 16px;
       padding: 8px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-      position: relative;
-    }
-    .pet-menu::before {
-      content: "";
-      position: absolute;
-      top: -6px;
-      left: 50%;
-      width: 12px;
-      height: 12px;
-      margin-left: -6px;
-      background: rgba(24, 28, 44, 0.9);
-      border-left: 1px solid var(--glass-border);
-      border-top: 1px solid var(--glass-border);
-      transform: rotate(45deg);
     }
     .menu-item {
       width: 100%;
       background: transparent;
       border: none;
       color: var(--text-main);
-      padding: 10px 14px;
+      padding: 9px 12px;
       border-radius: 10px;
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       font-size: 13.5px;
       cursor: pointer;
       text-align: left;
-      transition: background 0.18s ease;
     }
-    .menu-item:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-    .menu-item span.icon { width: 18px; text-align: center; opacity: 0.9; }
+    .menu-item:hover { background: rgba(255, 255, 255, 0.1); }
 
-    /* Right: Main Glassmorphic Pet Card */
     .pet-card {
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
       border-radius: 22px;
       padding: 22px 24px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
     }
-
     .card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 16px;
+      padding-bottom: 14px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .card-brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      font-weight: 600;
-      font-size: 16px;
-    }
-    .card-brand img {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-    }
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--accent-green);
-      margin-left: 6px;
-    }
+    .card-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
+    .card-brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--accent-green); }
     .status-badge.paused { color: var(--text-muted); }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 10px currentColor;
-    }
-    .win-controls { display: flex; gap: 10px; align-items: center; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+    .win-controls { display: flex; gap: 8px; }
     .win-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 14px;
-      display: grid;
-      place-items: center;
+      width: 28px; height: 28px; border-radius: 8px; border: none;
+      background: rgba(255, 255, 255, 0.06); color: var(--text-muted); cursor: pointer;
     }
-    .win-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-
-    /* Monitoring toggle bar */
+    .win-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
     .monitor-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 16px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 14px; padding: 10px 14px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); font-size: 13px;
     }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 44px;
-      height: 24px;
-    }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background: #3d4663;
-      border-radius: 999px;
-      transition: 0.25s;
-    }
-    .slider::before {
-      content: "";
-      position: absolute;
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background: white;
-      border-radius: 50%;
-      transition: 0.25s;
-    }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #3d4663; border-radius: 999px; transition: 0.25s; }
+    .slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.25s; }
     input:checked + .slider { background: var(--accent-green); }
     input:checked + .slider::before { transform: translateX(20px); }
 
-    /* Productivity Ring + Today Stats */
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: 180px 1fr;
-      gap: 24px;
-      align-items: center;
-      padding: 22px 6px;
-    }
-    .ring-wrap {
-      position: relative;
-      width: 164px;
-      height: 164px;
-      margin: 0 auto;
-    }
+    .metrics-grid { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: center; padding: 20px 6px; }
+    .ring-wrap { position: relative; width: 158px; height: 158px; margin: 0 auto; }
     .ring-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
     .ring-track { fill: none; stroke: rgba(255, 255, 255, 0.09); stroke-width: 13; }
-    .ring-fill {
-      fill: none;
-      stroke: url(#ringGrad);
-      stroke-width: 13;
-      stroke-linecap: round;
-      stroke-dasharray: 427;
-      stroke-dashoffset: 94;
-      transition: stroke-dashoffset 0.7s ease;
-    }
-    .ring-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .ring-pct { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
-    .ring-pct span { color: var(--accent-green); font-size: 20px; margin-left: 2px; }
-    .ring-label { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .ring-fill { fill: none; stroke: url(#ringGrad); stroke-width: 13; stroke-linecap: round; stroke-dasharray: 427; stroke-dashoffset: 94; transition: stroke-dashoffset 0.7s ease; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-pct { font-size: 30px; font-weight: 700; }
+    .ring-pct span { color: var(--accent-green); font-size: 19px; }
+    .ring-label { font-size: 12px; color: var(--text-muted); }
 
-    .today-col h4 {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-    }
-    .stat-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 0;
-    }
-    .stat-row + .stat-row {
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .stat-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.07);
-      display: grid;
-      place-items: center;
-      font-size: 15px;
-    }
+    .today-col h4 { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+    .stat-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+    .stat-row + .stat-row { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .stat-icon { width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.07); display: grid; place-items: center; }
     .stat-val { font-size: 18px; font-weight: 600; }
     .stat-sub { font-size: 12px; color: var(--text-muted); }
 
-    /* Suggestion Card */
     .suggestion-card {
-      background: var(--glass-card);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 16px;
-      padding: 16px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 14px;
+      background: var(--glass-card); border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px;
     }
-    .suggestion-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: 14px;
-      margin-bottom: 6px;
-    }
+    .suggestion-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
     .suggestion-text { font-size: 13px; color: #cbd4f0; line-height: 1.45; }
-    .coffee-emoji { font-size: 32px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4)); }
-
+    .coffee-emoji { font-size: 30px; }
     .report-btn {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-main);
-      padding: 14px 18px;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease;
+      width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-main); padding: 13px 16px; border-radius: 14px; font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
     }
-    .report-btn:hover {
-      background: rgba(107, 140, 255, 0.18);
-      border-color: rgba(107, 140, 255, 0.5);
+    .report-btn:hover { background: rgba(107, 140, 255, 0.18); border-color: rgba(107, 140, 255, 0.5); }
+
+    /* 3. FEATURES GRID */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .feat-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .feat-card:hover { transform: translateY(-3px); border-color: rgba(107, 140, 255, 0.45); }
+    .feat-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(107, 140, 255, 0.16);
+      display: grid; place-items: center; font-size: 20px; margin-bottom: 12px;
+    }
+    .feat-card h3 { font-size: 15.5px; margin-bottom: 6px; }
+    .feat-card p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    /* 4. PRIVACY & SETTINGS + DOWNLOAD & SUPPORT TWO-COL CARDS */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .glass-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .glass-panel h3 { font-size: 18px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .glass-panel p.desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+
+    .ctrl-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 13.5px;
+    }
+    .ctrl-row input[type="number"], .ctrl-row select {
+      background: #22293f; color: #fff; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px; padding: 6px 10px;
+    }
+    .btn-danger {
+      background: rgba(255, 107, 107, 0.16);
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      color: #ff9c9c;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: rgba(255, 107, 107, 0.28); color: #fff; }
+    .save-inline {
+      margin-top: 14px; padding: 10px 16px; border-radius: 10px; border: none;
+      background: #4f6df5; color: #fff; font-weight: 600; cursor: pointer;
+    }
+    .status-note { font-size: 12px; color: var(--accent-green); margin-top: 8px; min-height: 16px; }
+
+    /* FAQ Accordion */
+    details.faq {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+    }
+    details.faq summary { cursor: pointer; font-weight: 600; }
+    details.faq p { margin-top: 8px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+
+    .version-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .v-pill {
+      font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); color: #cbd4f0;
     }
 
     /* Modals */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(7, 10, 18, 0.68);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(7, 10, 18, 0.7); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%;
-      max-width: 580px;
-      background: #171c2b;
-      border: 1px solid var(--glass-border);
-      border-radius: 20px;
-      padding: 22px 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-      max-height: 85vh;
-      overflow-y: auto;
+      width: 100%; max-width: 580px; background: #171c2b;
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 22px 24px;
+      max-height: 85vh; overflow-y: auto;
     }
-    .modal-hdr {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    .modal-hdr h3 { font-size: 17px; }
+    .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .timeline-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .tl-item {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 13px;
-    }
+    .tl-item { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
     .tl-meta { color: var(--accent-green); font-size: 11.5px; font-weight: 600; margin-bottom: 3px; }
-    .form-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
-      font-size: 13.5px;
-    }
-    .form-row input[type="number"], .form-row select {
-      background: #22293f;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 8px;
-      padding: 6px 10px;
-    }
-    .save-btn {
-      margin-top: 16px;
-      width: 100%;
-      padding: 11px;
-      border-radius: 10px;
-      border: none;
-      background: #4f6df5;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 20px 0 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    @media (max-width: 820px) {
-      .stage { grid-template-columns: 1fr; gap: 24px; }
+    @media (max-width: 860px) {
+      .hero, .stage, .split-grid { grid-template-columns: 1fr; }
       .metrics-grid { grid-template-columns: 1fr; text-align: center; }
+      .hero h1 { font-size: 31px; }
+      .toast-pill { display: none; }
     }
   </style>
 </head>
@@ -526,7 +518,21 @@
     <path d="M0,760 L300,660 L580,740 L890,610 L1180,710 L1440,650 L1440,900 L0,900 Z" fill="#101320" />
   </svg>
 
-  <!-- Top-Right Live 5-Second Capture Toast -->
+  <header class="navbar">
+    <a class="nav-brand" href="#home">
+      <img src="assets/app_icon.png" alt="AI Pet Logo" />
+      <span>Your AI Pet</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#dashboard">Live Pet</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy &amp; Settings</a>
+      <a href="#download" class="nav-cta">Download</a>
+    </nav>
+  </header>
+
+  <!-- Live 5-Second Capture Toast -->
   <div class="toast-pill" id="captureToast">
     <div class="toast-check" id="toastIcon">✓</div>
     <div>
@@ -535,122 +541,283 @@
     </div>
   </div>
 
-  <main class="stage">
-    <!-- Left Floating Fox + Expression Controls + Context Menu -->
-    <section class="fox-zone">
-      <div class="speech-bubble" id="foxBubble">You're doing great! ✨</div>
-
-      <div class="fox-stage" onclick="cycleExpression()" title="Click fox to change expression">
-        <svg class="fox-sparkles" id="foxSparkles" viewBox="0 0 40 40">
-          <path d="M8 22 L2 12 M16 14 L15 3 M24 18 L34 11" stroke="#ffd269" stroke-width="3" stroke-linecap="round" />
-        </svg>
-        <img id="foxImg" class="fox-img" src="assets/fox_happy.png" alt="AI Desktop Fox" />
+  <div class="container">
+    <!-- 3. HOME / HERO SECTION -->
+    <section id="home" class="hero">
+      <div>
+        <div class="hero-badge">✨ Powered by Gemini Vision • Windows 10/11</div>
+        <h1>Your Desktop. Your AI Companion.</h1>
+        <p>
+          Meet your floating 3D AI Fox that quietly understands what you're working on every 5 seconds,
+          nudges you back to focus, answers questions about your day, and delivers an honest 10:00 PM
+          daily review — while keeping your screenshots strictly private and auto-deleted.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="/download/AIDesktopPet-Windows.zip">⬇ Download for Windows</a>
+          <a class="btn-secondary" href="#dashboard">🦊 Try Live Fox UI</a>
+        </div>
       </div>
-
-      <div class="expr-pills">
-        <button class="expr-pill active" onclick="setExpression('happy', this)">😊 Happy</button>
-        <button class="expr-pill" onclick="setExpression('focused', this)">🤓 Focused</button>
-        <button class="expr-pill" onclick="setExpression('calm', this)">🦊 Calm</button>
-        <button class="expr-pill" onclick="setExpression('paused', this)">😴 Paused</button>
+      <div class="hero-fox-box">
+        <div class="hero-fox-glow">
+          <img class="hero-fox-img" src="assets/fox_happy.png" alt="Floating 3D Fox Mascot" />
+        </div>
       </div>
-
-      <nav class="pet-menu" aria-label="Fox quick actions">
-        <button class="menu-item" onclick="openModal('reportModal')">
-          <span class="icon">📊</span> View Report
-        </button>
-        <button class="menu-item" onclick="openModal('settingsModal')">
-          <span class="icon">⚙️</span> Settings
-        </button>
-        <button class="menu-item" id="menuPauseBtn" onclick="toggleMonitoring()">
-          <span class="icon" id="menuPauseIcon">⏸️</span>
-          <span id="menuPauseText">Pause Monitoring</span>
-        </button>
-        <button class="menu-item" onclick="quitPetDemo()">
-          <span class="icon">🚪</span> Quit
-        </button>
-      </nav>
     </section>
 
-    <!-- Right Glassmorphic AI Pet Summary Card -->
-    <section class="pet-card" id="petCard">
-      <div class="card-header">
-        <div class="card-brand">
-          <img src="assets/app_icon.png" alt="Fox Logo" />
-          <span>Your AI Pet</span>
-          <span class="status-badge" id="statusBadge">
-            <span class="status-dot"></span>
-            <span id="statusText">Active</span>
-          </span>
-        </div>
-        <div class="win-controls">
-          <button class="win-btn" title="Minimize" onclick="toggleMinimize()">—</button>
-          <button class="win-btn" title="Pause" onclick="toggleMonitoring()">✕</button>
-        </div>
+    <!-- LIVE FOX UI/UX DASHBOARD -->
+    <section id="dashboard">
+      <div class="section-heading">
+        <h2>Interactive AI Pet Dashboard</h2>
+        <p>Switch expressions, toggle 5-second screenshot monitoring, view live stats &amp; daily report.</p>
       </div>
 
-      <div class="card-body" id="cardBody">
-        <div class="monitor-bar">
-          <span>📸 Screenshot Monitoring (5-second interval)</span>
-          <label class="switch">
-            <input type="checkbox" id="monitorToggle" checked onchange="setMonitoring(this.checked)" />
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="metrics-grid">
-          <div class="ring-wrap">
-            <svg class="ring-svg" viewBox="0 0 160 160">
-              <defs>
-                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#35e895" />
-                  <stop offset="100%" stop-color="#1cb56c" />
-                </linearGradient>
-              </defs>
-              <circle class="ring-track" cx="80" cy="80" r="68" />
-              <circle class="ring-fill" id="ringFill" cx="80" cy="80" r="68" />
+      <div class="stage">
+        <div class="fox-zone">
+          <div class="speech-bubble" id="foxBubble">You're doing great! ✨</div>
+          <div class="fox-stage" onclick="cycleExpression()" title="Click fox to cycle expression">
+            <svg class="fox-sparkles" id="foxSparkles" viewBox="0 0 40 40">
+              <path d="M8 22 L2 12 M16 14 L15 3 M24 18 L34 11" stroke="#ffd269" stroke-width="3" stroke-linecap="round" />
             </svg>
-            <div class="ring-center">
-              <div class="ring-pct"><span id="prodPct">78</span>%<span>↑</span></div>
-              <div class="ring-label">Productivity</div>
-            </div>
+            <img id="foxImg" class="fox-img" src="assets/fox_happy.png" alt="AI Desktop Fox" />
           </div>
 
-          <div class="today-col">
-            <h4>Today</h4>
-            <div class="stat-row">
-              <div class="stat-icon">🕒</div>
-              <div>
-                <div class="stat-val" id="focusTimeVal">4h 20m</div>
-                <div class="stat-sub">Focus Time</div>
-              </div>
-            </div>
-            <div class="stat-row">
-              <div class="stat-icon" style="color:#2fe08b;">✓</div>
-              <div>
-                <div class="stat-val" id="tasksVal">5 Tasks</div>
-                <div class="stat-sub">Completed</div>
-              </div>
-            </div>
+          <div class="expr-pills">
+            <button class="expr-pill active" onclick="setExpression('happy', this)">😊 Happy</button>
+            <button class="expr-pill" onclick="setExpression('focused', this)">🤓 Focused</button>
+            <button class="expr-pill" onclick="setExpression('calm', this)">🦊 Calm</button>
+            <button class="expr-pill" onclick="setExpression('paused', this)">😴 Paused</button>
           </div>
+
+          <nav class="pet-menu" aria-label="Fox quick actions">
+            <button class="menu-item" onclick="openModal('reportModal')"><span>📊</span> View Report</button>
+            <button class="menu-item" onclick="location.href='#privacy'"><span>⚙️</span> Settings</button>
+            <button class="menu-item" onclick="toggleMonitoring()">
+              <span id="menuPauseIcon">⏸️</span> <span id="menuPauseText">Pause Monitoring</span>
+            </button>
+            <button class="menu-item" onclick="quitPetDemo()"><span>🚪</span> Quit</button>
+          </nav>
         </div>
 
-        <div class="suggestion-card">
-          <div>
-            <div class="suggestion-title">💡 Suggestion</div>
-            <div class="suggestion-text" id="suggestionText">
-              Take a short break. You've been working for 1 hour straight!
+        <div class="pet-card">
+          <div class="card-header">
+            <div class="card-brand">
+              <img src="assets/app_icon.png" alt="Fox Logo" />
+              <span>Your AI Pet</span>
+              <span class="status-badge" id="statusBadge">
+                <span class="status-dot"></span>
+                <span id="statusText">Active</span>
+              </span>
+            </div>
+            <div class="win-controls">
+              <button class="win-btn" title="Minimize" onclick="toggleMinimize()">—</button>
+              <button class="win-btn" title="Pause" onclick="toggleMonitoring()">✕</button>
             </div>
           </div>
-          <div class="coffee-emoji">☕</div>
-        </div>
 
-        <button class="report-btn" onclick="openModal('reportModal')">
-          <span>📄 View Detailed Report</span>
-          <span>›</span>
-        </button>
+          <div id="cardBody">
+            <div class="monitor-bar">
+              <span>📸 Screenshot Monitoring (5-second interval)</span>
+              <label class="switch">
+                <input type="checkbox" id="monitorToggle" checked onchange="setMonitoring(this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="ring-wrap">
+                <svg class="ring-svg" viewBox="0 0 160 160">
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#35e895" />
+                      <stop offset="100%" stop-color="#1cb56c" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="80" cy="80" r="68" />
+                  <circle class="ring-fill" id="ringFill" cx="80" cy="80" r="68" />
+                </svg>
+                <div class="ring-center">
+                  <div class="ring-pct"><span id="prodPct">78</span>%<span>↑</span></div>
+                  <div class="ring-label">Productivity</div>
+                </div>
+              </div>
+
+              <div class="today-col">
+                <h4>Today</h4>
+                <div class="stat-row">
+                  <div class="stat-icon">🕒</div>
+                  <div>
+                    <div class="stat-val" id="focusTimeVal">4h 20m</div>
+                    <div class="stat-sub">Focus Time</div>
+                  </div>
+                </div>
+                <div class="stat-row">
+                  <div class="stat-icon" style="color:#2fe08b;">✓</div>
+                  <div>
+                    <div class="stat-val" id="tasksVal">5 Tasks</div>
+                    <div class="stat-sub">Completed</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="suggestion-card">
+              <div>
+                <div class="suggestion-title">💡 Suggestion</div>
+                <div class="suggestion-text" id="suggestionText">
+                  Take a short break. You've been working for 1 hour straight!
+                </div>
+              </div>
+              <div class="coffee-emoji">☕</div>
+            </div>
+
+            <button class="report-btn" onclick="openModal('reportModal')">
+              <span>📄 View Detailed Report</span>
+              <span>›</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
-  </main>
+
+    <!-- FEATURES SHOWCASE -->
+    <section id="features">
+      <div class="section-heading">
+        <h2>Everything Your AI Pet Does</h2>
+        <p>Designed to build deep work habits without getting in your way.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feat-card">
+          <div class="feat-icon">📅</div>
+          <h3>Weekly Report</h3>
+          <p>Compares productivity across the week with Sunday night Weekly Wrapped insights.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🔥</div>
+          <h3>Focus Streak</h3>
+          <p>Tracks consecutive productive days and celebrates deep-focus milestones.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🦊</div>
+          <h3>Pet Evolution</h3>
+          <p>Pet grows and unlocks expressive poses as you maintain consistent daily habits.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🎯</div>
+          <h3>Smart Goals</h3>
+          <p>Set 3 daily work targets in the morning and get an AI Goal Scorecard at 10 PM.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🚧</div>
+          <h3>Distraction Tracker</h3>
+          <p>Identifies time spent on distracting activities and nudges you back on track.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">💬</div>
+          <h3>AI Chat</h3>
+          <p>Ask the pet questions about your work, timeline, or errors on your live screen.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🏆</div>
+          <h3>Achievement Badges</h3>
+          <p>Rewards consistent progress with focus streak badges, break reminders, and Buddy cards.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🔊</div>
+          <h3>Spoken 10 PM Review</h3>
+          <p>Reads your daily summary aloud in natural Hinglish or English voice.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. DOWNLOAD & SUPPORT + 2. PRIVACY & SETTINGS -->
+    <section id="privacy">
+      <div class="split-grid">
+        <!-- Privacy & Settings -->
+        <div class="glass-panel">
+          <h3>🔒 Privacy &amp; Settings</h3>
+          <p class="desc">
+            Your activity stays on your PC in local SQLite. Screenshots are stored in a single locked
+            vault folder (<code id="vaultPathCode">D:\AI_Pet_Screenshots</code>) and auto-deleted after your daily summary.
+          </p>
+
+          <div class="ctrl-row">
+            <span>5-Second Screenshot Monitoring</span>
+            <label class="switch">
+              <input type="checkbox" id="privMonitorToggle" checked onchange="setMonitoring(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="ctrl-row">
+            <span>Capture Interval (seconds)</span>
+            <input type="number" id="intervalInput" min="3" max="120" value="5" />
+          </div>
+
+          <div class="ctrl-row">
+            <span>Auto-delete screenshots after summary</span>
+            <input type="checkbox" id="autoDeleteCheck" checked />
+          </div>
+
+          <div class="ctrl-row">
+            <span>Smart Focus Nudge</span>
+            <input type="checkbox" id="nudgeCheck" checked />
+          </div>
+
+          <div class="ctrl-row">
+            <span>Delete Local Activity History</span>
+            <button class="btn-danger" onclick="deleteHistory()">🗑 Delete History</button>
+          </div>
+
+          <button class="save-inline" onclick="savePrivacySettings()">Save Privacy Settings</button>
+          <div class="status-note" id="privStatus"></div>
+
+          <details class="faq" style="margin-top:16px;">
+            <summary>Privacy Policy &amp; Security Information</summary>
+            <p>
+              • Incognito, password managers, banking &amp; OTP windows are automatically skipped.<br>
+              • Delete permission is strictly scoped to the single screenshot vault folder.<br>
+              • Zero telemetry or third-party servers — only your own Gemini API key is used.
+            </p>
+          </details>
+        </div>
+
+        <!-- Download & Support -->
+        <div class="glass-panel" id="download">
+          <h3>📦 Download &amp; Support</h3>
+          <div class="version-pills">
+            <span class="v-pill">Version v1.0.0</span>
+            <span class="v-pill">Windows 10 / 11 (64-bit)</span>
+            <span class="v-pill">~60 MB Portable ZIP</span>
+          </div>
+          <p class="desc">
+            Install in under 60 seconds with the standalone Windows package — no Python setup required.
+          </p>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+            <a class="btn-primary" href="/download/AIDesktopPet-Windows.zip">⬇ Download Windows ZIP</a>
+            <button class="btn-secondary" onclick="openModal('installModal')">📘 Installation Guide</button>
+          </div>
+
+          <details class="faq">
+            <summary>Are my screenshots stored forever?</summary>
+            <p>No! Screenshots stay only for the current day inside your isolated vault folder and are automatically deleted right after your 10:00 PM summary.</p>
+          </details>
+          <details class="faq">
+            <summary>How do I get a free Gemini API key?</summary>
+            <p>Visit Google AI Studio (aistudio.google.com/apikey), create a free API key, and paste it into the Welcome Wizard on first launch.</p>
+          </details>
+          <details class="faq">
+            <summary>Contact Support &amp; Bug Reports</summary>
+            <p>Need help or want a new pet character? Open an issue on GitHub (<code>Dhruv481821/ai-desktop-pet</code>) or reach out via the repository support tab.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Your AI Pet v1.0.0 • Built with PyQt6, Gemini Vision &amp; Privacy-First Local Storage
+    </footer>
+  </div>
 
   <!-- Detailed Daily Report Modal -->
   <div class="modal-backdrop" id="reportModal" onclick="backdropClose(event, 'reportModal')">
@@ -661,40 +828,26 @@
       </div>
       <p style="font-size:13px; color:#a9b6dd; line-height:1.5;">
         <b>Aaj ka Review:</b> Aapne aaj <span id="repFocus">4h 20m</span> focused kaam kiya (<span id="repPct">78%</span> productivity).
-        Coding aur AI Pet UI design me deep focus raha. Kal ke liye har 50 min par 2-min eye-rest break lein.
       </p>
       <div class="timeline-list" id="timelineList">
         <div class="tl-item"><div class="tl-meta">10:15 AM • Coding (9/10 Focus)</div>Building AI Desktop Pet tracker &amp; Gemini vision integration</div>
         <div class="tl-item"><div class="tl-meta">11:30 AM • Design (8/10 Focus)</div>Creating 3D cartoon Fox sprites &amp; custom taskbar logo</div>
-        <div class="tl-item"><div class="tl-meta">12:15 PM • Productivity (9/10 Focus)</div>Packaging standalone EXE &amp; glassmorphic web UI</div>
       </div>
     </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div class="modal-backdrop" id="settingsModal" onclick="backdropClose(event, 'settingsModal')">
+  <!-- Installation Guide Modal -->
+  <div class="modal-backdrop" id="installModal" onclick="backdropClose(event, 'installModal')">
     <div class="modal">
       <div class="modal-hdr">
-        <h3>⚙️ Pet &amp; Monitoring Settings</h3>
-        <button class="win-btn" onclick="closeModal('settingsModal')">✕</button>
+        <h3>📘 Windows Installation Guide</h3>
+        <button class="win-btn" onclick="closeModal('installModal')">✕</button>
       </div>
-      <div class="form-row">
-        <span>Screenshot Interval (seconds)</span>
-        <input type="number" id="intervalInput" min="3" max="60" value="5" />
+      <div class="timeline-list">
+        <div class="tl-item"><div class="tl-meta">Step 1 — Download &amp; Extract</div>Download <b>AIDesktopPet-Windows.zip</b> and extract it anywhere on your PC.</div>
+        <div class="tl-item"><div class="tl-meta">Step 2 — Launch App</div>Double-click <b>AIDesktopPet.exe</b> (or run <b>install.bat</b> if installing from source).</div>
+        <div class="tl-item"><div class="tl-meta">Step 3 — First-Run Wizard</div>Paste your free Gemini API key, pick your 3D pet, and choose your 10 PM summary time!</div>
       </div>
-      <div class="form-row">
-        <span>Daily Summary Time</span>
-        <select id="summaryTimeInput">
-          <option value="22:00" selected>10:00 PM (22:00)</option>
-          <option value="21:30">9:30 PM (21:30)</option>
-          <option value="23:00">11:00 PM (23:00)</option>
-        </select>
-      </div>
-      <div class="form-row">
-        <span>Auto-delete screenshots after summary</span>
-        <input type="checkbox" checked />
-      </div>
-      <button class="save-btn" onclick="saveSettings()">Save Settings</button>
     </div>
   </div>
 
@@ -709,7 +862,7 @@
     const suggestions = [
       "Take a short break. You've been working for 1 hour straight!",
       "Great streak! Drink a glass of water and rest your eyes for 20s.",
-      "78% productivity today — wrap up top 1 task before 10 PM summary!",
+      "Wrap up your top 1 morning goal before tonight's 10 PM summary!",
     ];
 
     let isMonitoring = true;
@@ -733,13 +886,13 @@
     function cycleExpression() {
       const order = ["happy", "focused", "calm", "paused"];
       const next = order[(order.indexOf(currentExpr) + 1) % order.length];
-      const pills = document.querySelectorAll(".expr-pill");
-      setExpression(next, pills[order.indexOf(next)]);
+      setExpression(next, document.querySelectorAll(".expr-pill")[order.indexOf(next)]);
     }
 
     function setMonitoring(enabled) {
       isMonitoring = enabled;
       document.getElementById("monitorToggle").checked = enabled;
+      document.getElementById("privMonitorToggle").checked = enabled;
       const badge = document.getElementById("statusBadge");
       badge.classList.toggle("paused", !enabled);
       document.getElementById("statusText").textContent = enabled ? "Active" : "Paused";
@@ -752,11 +905,8 @@
         ? `Analyzing your activity... (next in <span id="countdown">${countdown}</span>s)`
         : "Privacy mode active — no screenshots taken";
 
-      if (!enabled) {
-        setExpression("paused", document.querySelectorAll(".expr-pill")[3]);
-      } else if (currentExpr === "paused") {
-        setExpression("happy", document.querySelectorAll(".expr-pill")[0]);
-      }
+      if (!enabled) setExpression("paused", document.querySelectorAll(".expr-pill")[3]);
+      else if (currentExpr === "paused") setExpression("happy", document.querySelectorAll(".expr-pill")[0]);
     }
 
     function toggleMonitoring() {
@@ -781,47 +931,74 @@
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     function backdropClose(e, id) { if (e.target.id === id) closeModal(id); }
 
-    function saveSettings() {
-      const val = parseInt(document.getElementById("intervalInput").value, 10);
-      if (val >= 3 && val <= 60) {
-        intervalSec = val;
-        countdown = val;
-      }
-      closeModal("settingsModal");
-      document.getElementById("foxBubble").textContent = `Settings saved (${intervalSec}s)! ✅`;
-    }
-
     function updateRing(pct) {
       const clamped = Math.max(0, Math.min(100, pct));
       const circumference = 2 * Math.PI * 68;
-      const offset = circumference - (clamped / 100) * circumference;
-      document.getElementById("ringFill").style.strokeDashoffset = offset.toFixed(1);
+      document.getElementById("ringFill").style.strokeDashoffset = (circumference - (clamped / 100) * circumference).toFixed(1);
       document.getElementById("prodPct").textContent = clamped;
       document.getElementById("repPct").textContent = clamped + "%";
     }
 
+    async function savePrivacySettings() {
+      const val = parseInt(document.getElementById("intervalInput").value, 10) || 5;
+      intervalSec = Math.max(3, Math.min(120, val));
+      countdown = intervalSec;
+      const payload = {
+        capture_interval_sec: intervalSec,
+        auto_delete_after_summary: document.getElementById("autoDeleteCheck").checked,
+        focus_nudge_enabled: document.getElementById("nudgeCheck").checked,
+      };
+      try {
+        await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch (_) {}
+      document.getElementById("privStatus").textContent = `Saved! Interval set to ${intervalSec}s.`;
+    }
+
+    async function deleteHistory() {
+      if (!confirm("Delete all tracked activity history and daily summaries from local SQLite?")) return;
+      try {
+        const res = await fetch("/api/delete-history", { method: "POST" });
+        const data = await res.json();
+        document.getElementById("privStatus").textContent = `Deleted ${data.deleted_rows} activity entries.`;
+        document.getElementById("timelineList").innerHTML = '<div class="tl-item">Activity history cleared.</div>';
+      } catch (_) {
+        document.getElementById("privStatus").textContent = "Cleared demo history.";
+      }
+    }
+
     async function syncFromBackend() {
       try {
-        const res = await fetch("/api/status");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.total_sec > 0) {
-          updateRing(data.productivity_pct);
-          document.getElementById("focusTimeVal").textContent = data.focus_time_str;
-          document.getElementById("repFocus").textContent = data.focus_time_str;
-          document.getElementById("tasksVal").textContent = `${data.tasks_count} Tasks`;
-          if (data.timeline && data.timeline.length) {
-            document.getElementById("timelineList").innerHTML = data.timeline
-              .slice(-8)
-              .reverse()
-              .map(a => `<div class="tl-item"><div class="tl-meta">${a.time} • ${a.category} (${a.focus_score}/10)</div>${a.summary}</div>`)
-              .join("");
+        const [stRes, cfgRes] = await Promise.all([fetch("/api/status"), fetch("/api/settings")]);
+        if (stRes.ok) {
+          const data = await stRes.json();
+          if (data.total_sec > 0) {
+            updateRing(data.productivity_pct);
+            document.getElementById("focusTimeVal").textContent = data.focus_time_str;
+            document.getElementById("repFocus").textContent = data.focus_time_str;
+            document.getElementById("tasksVal").textContent = `${data.tasks_count} Tasks`;
+            if (data.timeline && data.timeline.length) {
+              document.getElementById("timelineList").innerHTML = data.timeline
+                .slice(-8).reverse()
+                .map(a => `<div class="tl-item"><div class="tl-meta">${a.time} • ${a.category} (${a.focus_score}/10)</div>${a.summary}</div>`)
+                .join("");
+            }
           }
+        }
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          intervalSec = cfg.capture_interval_sec || 5;
+          document.getElementById("intervalInput").value = intervalSec;
+          document.getElementById("autoDeleteCheck").checked = !!cfg.auto_delete_after_summary;
+          document.getElementById("nudgeCheck").checked = !!cfg.focus_nudge_enabled;
+          if (cfg.screenshot_dir) document.getElementById("vaultPathCode").textContent = cfg.screenshot_dir;
         }
       } catch (_) {}
     }
 
-    // 5-second live screenshot pulse loop
     setInterval(() => {
       if (!isMonitoring) return;
       countdown -= 1;

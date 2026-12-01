@@ -496,11 +496,19 @@ def test_web_ui_state_and_files(tmp_path: Path) -> None:
         duration_sec=600,
         now=datetime(2026, 12, 1, 12, 0, 0),
     )
-    state = WebUIState(db)
+    state = WebUIState(db, config_path=tmp_path / "web_cfg.json")
     payload = state.build_status_payload("2026-12-01")
     assert payload["productivity_pct"] == 100
     assert payload["focus_time_str"] == "10m"
     assert len(payload["timeline"]) == 1
+
+    updated = state.update_settings({"capture_interval_sec": 10, "auto_delete_after_summary": False})
+    assert updated["capture_interval_sec"] == 10
+    assert updated["auto_delete_after_summary"] is False
+
+    deleted = state.delete_activity_history()
+    assert deleted == 1
+    assert db.get_day_activities("2026-12-01") == []
 
 
 def test_deep_work_and_sleep_guard() -> None:
