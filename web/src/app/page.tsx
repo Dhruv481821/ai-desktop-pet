@@ -1,0 +1,285 @@
+import {
+  Download,
+  KeyRound,
+  MessageSquare,
+  Moon,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import PetStoreClient from "@/components/PetStoreClient";
+import { FALLBACK_PET_CATALOG, type PetCatalogItem } from "@/lib/pets";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+async function loadPetCatalog(): Promise<PetCatalogItem[]> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return FALLBACK_PET_CATALOG;
+
+    const { data, error } = await supabase
+      .from("pet_catalog")
+      .select(
+        "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sprite_pack_url, sort_order"
+      )
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      return FALLBACK_PET_CATALOG;
+    }
+    return data as PetCatalogItem[];
+  } catch {
+    return FALLBACK_PET_CATALOG;
+  }
+}
+
+export default async function HomePage() {
+  const pets = await loadPetCatalog();
+
+  const highlights = [
+    {
+      icon: Zap,
+      title: "Zero Manual Timers",
+      desc: "Auto-tracks Coding, Study & Browsing every 5s via Gemini Vision.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Auto-Deleted Screenshots",
+      desc: "Locked to 1 local folder & wiped automatically after 10 PM summary.",
+    },
+    {
+      icon: Moon,
+      title: "10 PM Voice Coaching",
+      desc: "Tells you what you did, what distracted you & tomorrow's 3 steps.",
+    },
+    {
+      icon: MessageSquare,
+      title: "Ask Pet Anytime",
+      desc: "Chat about today's timeline or get instant help on your live screen.",
+    },
+  ];
+
+  const apiSteps = [
+    {
+      step: "Step 1",
+      title: "Open Google AI Studio",
+      desc: "Visit aistudio.google.com/apikey and sign in with your free Google account.",
+    },
+    {
+      step: "Step 2",
+      title: "Create Free API Key",
+      desc: "Click Create API key → select a project → copy your AIza... key.",
+    },
+    {
+      step: "Step 3",
+      title: "Paste in Welcome Wizard",
+      desc: "Launch AIDesktopPet.exe and paste your key into Gemini API Key.",
+    },
+    {
+      step: "Step 4",
+      title: "100% Free Tier",
+      desc: "No credit card required — Gemini Flash free tier powers daily tracking.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.16),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(249,115,22,0.12),_transparent_50%)]">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 backdrop-blur-md bg-[#090d1a]/80 border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+          <a href="#" className="flex items-center gap-2.5">
+            <img
+              src="/assets/app_icon.png"
+              alt="FoxDesk AI Logo"
+              className="w-9 h-9 rounded-xl shadow"
+            />
+            <span className="font-bold text-lg tracking-tight text-white">
+              FoxDesk <span className="text-orange-400">AI</span>
+            </span>
+          </a>
+
+          <nav className="hidden md:flex items-center gap-6 text-sm text-slate-300">
+            <a href="#store" className="hover:text-white transition">
+              Pet Store
+            </a>
+            <a href="#api-guide" className="hover:text-white transition">
+              Free API Key
+            </a>
+            <a href="#privacy" className="hover:text-white transition">
+              Privacy
+            </a>
+            <a href="#download" className="hover:text-white transition">
+              Download
+            </a>
+          </nav>
+
+          <a
+            href="/download/AIDesktopPet-Windows.zip"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold shadow-lg shadow-indigo-500/25 transition"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Download Free
+          </a>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="pt-10 pb-8 px-4 max-w-6xl mx-auto">
+          <div className="rounded-3xl bg-white/[0.04] border border-white/10 p-6 md:p-10 grid md:grid-cols-[1.3fr_0.9fr] gap-8 items-center shadow-2xl">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-medium mb-4">
+                <Sparkles className="w-3.5 h-3.5" />
+                Powered by Gemini Vision · Windows 10/11
+              </div>
+              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+                Your Desktop. Your AI Companion.
+              </h1>
+              <p className="text-slate-300 mt-4 text-sm md:text-base leading-relaxed max-w-xl">
+                Meet your floating 3D AI Fox that quietly understands what
+                you&apos;re working on every 5 seconds, nudges you back to focus,
+                answers questions about your day, and delivers an honest 10:00
+                PM daily review — while keeping your screenshots strictly local.
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <a
+                  href="/download/AIDesktopPet-Windows.zip"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/30 transition"
+                >
+                  <Download className="w-4 h-4" />
+                  Download for Windows
+                </a>
+                <a
+                  href="#store"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition"
+                >
+                  🦊 Browse Pet Store
+                </a>
+                <a
+                  href="#api-guide"
+                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-sm font-medium transition"
+                >
+                  <KeyRound className="w-4 h-4 text-amber-400" />
+                  Free API Key
+                </a>
+              </div>
+
+              <p className="mt-3 text-xs text-slate-400">
+                First launch tip: if Windows SmartScreen appears, click{" "}
+                <span className="text-slate-200 font-medium">
+                  More info → Run anyway
+                </span>
+                .
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center justify-center">
+              <div className="relative flex items-center justify-center">
+                <div className="absolute w-56 h-56 rounded-full bg-orange-500/20 blur-3xl" />
+                <img
+                  src="/assets/fox_happy.png"
+                  alt="FoxDesk AI Companion"
+                  className="relative w-52 h-52 md:w-64 md:h-64 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.7)]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Card Highlight Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
+            {highlights.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-2xl bg-white/[0.03] border border-white/10 p-4"
+                >
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <Icon className="w-4 h-4 text-orange-400 shrink-0" />
+                    {item.title}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Interactive Pet Store (Step 1: Supabase Auth + Rarity Catalog) */}
+        <PetStoreClient initialPets={pets} />
+
+        {/* Free API Key Setup */}
+        <section id="api-guide" className="py-12 px-4 max-w-6xl mx-auto">
+          <div className="rounded-3xl bg-white/[0.03] border border-white/10 p-6 md:p-8">
+            <h2 className="text-2xl font-bold text-white mb-2">
+              How to Get Your Free Gemini API Key
+            </h2>
+            <p className="text-sm text-slate-400 mb-6">
+              Bring your own free Google AI Studio key — zero middleman markup
+              and your screenshots go directly from your PC to Google Gemini.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {apiSteps.map((s) => (
+                <div
+                  key={s.step}
+                  className="rounded-2xl bg-[#0d1326] border border-white/10 p-4"
+                >
+                  <span className="text-xs font-semibold text-orange-400">
+                    {s.step}
+                  </span>
+                  <h3 className="text-sm font-semibold text-white mt-1">
+                    {s.title}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                    {s.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Privacy & Local Storage */}
+        <section id="privacy" className="py-8 px-4 max-w-6xl mx-auto">
+          <div className="rounded-3xl bg-emerald-500/[0.05] border border-emerald-400/20 p-6 md:p-8 grid md:grid-cols-2 gap-6 items-center">
+            <div>
+              <h2 className="text-2xl font-bold text-white">
+                100% Local Privacy Architecture
+              </h2>
+              <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+                Your activity database (<code>data\activity.db</code>), config,
+                and screenshots (<code>D:\AI_Pet_Screenshots</code> or{" "}
+                <code>%LOCALAPPDATA%\AI_Pet_Screenshots</code>) never leave your
+                computer for our servers. Only your account email &amp; unlocked
+                pet IDs are stored in Supabase.
+              </p>
+            </div>
+            <div
+              id="download"
+              className="rounded-2xl bg-[#0d1326] border border-white/10 p-5 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <span>Windows 10 / 11 (64-bit)</span>
+                <span>v1.0.0 · 59.9 MB ZIP</span>
+              </div>
+              <a
+                href="/download/AIDesktopPet-Windows.zip"
+                className="w-full py-3 px-4 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm text-center transition"
+              >
+                ⬇ Download AIDesktopPet-Windows.zip
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/10 py-6 px-4 text-center text-xs text-slate-500">
+        FoxDesk AI · Built with Next.js, TypeScript &amp; Supabase · Local-First
+        Desktop Companion
+      </footer>
+    </div>
+  );
+}

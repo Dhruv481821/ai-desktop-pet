@@ -1,0 +1,69 @@
+import { NextResponse } from "next/server";
+import { FREE_STARTER_IDS } from "@/lib/pets";
+import {
+  createSupabaseServerClient,
+  createSupabaseTokenClient,
+} from "@/lib/supabase/server";
+
+export async function GET(request: Request) {
+  const authHeader = request.headers.get("authorization");
+  const bearerToken = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : null;
+
+  const supabase = bearerToken
+    ? createSupabaseTokenClient(bearerToken)
+    : await createSupabaseServerClient();
+
+  if (!supabase) {
+    return NextResponse.json(
+      {
+        error: "Supabase is not configured yet.",
+        unlockedPetIds: [...FREE_STARTER_IDS],
+      },
+      { status: 503 }
+    );
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = bearerToken
+    ? await supabase.auth.getUser(bearerToken)
+    : await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const [{ data: unlockedRows }, { data: subRow }] = await Promise.all([
+    supabase
+      .from("user_unlocked_pets")
+      .select("pet_id, unlock_source, unlocked_at")
+      .eq("user_id", user.id),
+    supabase
+      .from("subscriptions")
+      .select("plan, status, current_period_end")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  const unlockedSet = new Set<string>(FREE_STARTER_IDS);
+  for (const row of unlockedRows ?? []) {
+    unlockedSet.add(row.pet_id);
+  }
+
+  return NextResponse.json({
+    user: {
+      id: user.id,
+      email: user.email,
+    },
+    subscription: subRow ?? {
+      plan: "free",
+      status: "inactive",
+      current_period_end: null,
+    },
+    unlockedPetIds: Array.from(unlockedSet),
+    unlockedDetails: unlockedRows ?? [],
+  });
+}
