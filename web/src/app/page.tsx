@@ -206,11 +206,11 @@ export default async function HomePage() {
 
             <div className="flex flex-col items-center justify-center">
               <div className="relative flex items-center justify-center">
-                <div className="absolute w-56 h-56 rounded-full bg-orange-500/20 blur-3xl" />
+                <div className="absolute w-72 h-72 rounded-full bg-orange-500/20 blur-3xl" />
                 <img
                   src="/assets/fox_happy.png"
                   alt="FoxPet AI Companion"
-                  className="relative w-52 h-52 md:w-64 md:h-64 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.7)]"
+                  className="relative w-64 h-64 sm:w-72 sm:h-72 lg:w-80 lg:h-80 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.7)]"
                 />
               </div>
             </div>
