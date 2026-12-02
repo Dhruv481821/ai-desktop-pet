@@ -155,7 +155,7 @@ export default async function HomePage() {
       <main className="flex-1">
         {/* Hero Section */}
         <section className="pt-8 pb-8 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
-          <div className="rounded-3xl bg-white/[0.04] border border-white/10 p-6 sm:p-8 lg:p-12 grid lg:grid-cols-[1.4fr_0.8fr] gap-8 items-center shadow-2xl">
+          <div className="rounded-3xl bg-white/[0.04] border border-white/10 px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16 lg:min-h-[460px] grid lg:grid-cols-[1.4fr_0.8fr] gap-8 items-center shadow-2xl">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-medium mb-4">
                 <Sparkles className="w-3.5 h-3.5" />
