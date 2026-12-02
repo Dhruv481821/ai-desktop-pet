@@ -7,6 +7,7 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
+import FeedbackSection from "@/components/FeedbackSection";
 import PetStoreClient from "@/components/PetStoreClient";
 import { FALLBACK_PET_CATALOG, type PetCatalogItem } from "@/lib/pets";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -84,45 +85,67 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.16),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(249,115,22,0.12),_transparent_50%)]">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-[#090d1a]/80 border-b border-white/10">
+      {/* Top Navbar — Redesigned (No Download button in Navbar) */}
+      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#090d1a]/85 border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <a href="#" className="flex items-center gap-2.5">
+          <a href="#" className="flex items-center gap-2.5 shrink-0">
             <img
               src="/assets/app_icon.png"
-              alt="FoxDesk AI Logo"
+              alt="FoxPet AI Logo"
               className="w-9 h-9 rounded-xl shadow"
             />
             <span className="font-bold text-lg tracking-tight text-white">
-              FoxDesk <span className="text-orange-400">AI</span>
+              FoxPet <span className="text-orange-400">AI</span>
             </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm text-slate-300">
-            <a href="#store" className="hover:text-white transition">
+          <nav className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/[0.04] border border-white/10 text-xs font-medium text-slate-300">
+            <a
+              href="#store"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
               Pet Store
             </a>
-            <a href="#api-guide" className="hover:text-white transition">
+            <a
+              href="#api-guide"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
               Free API Key
             </a>
-            <a href="#privacy" className="hover:text-white transition">
+            <a
+              href="#feedback"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
+              Feedback
+            </a>
+            <a
+              href="/privacy"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
               Privacy
             </a>
-            <a href="/profile" className="hover:text-white transition">
-              Profile
-            </a>
-            <a href="/auth" className="hover:text-orange-300 transition font-medium">
-              Sign In
+            <a
+              href="/terms"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
+              Terms
             </a>
           </nav>
 
-          <a
-            href="/download/AIDesktopPet-Windows.zip"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold shadow-lg shadow-indigo-500/25 transition"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Download Free
-          </a>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="/profile"
+              className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-medium transition"
+            >
+              Profile
+            </a>
+            <a
+              href="/auth"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-110 text-slate-950 text-xs font-semibold shadow-lg shadow-orange-500/20 transition"
+            >
+              Sign In
+            </a>
+          </div>
         </div>
       </header>
 
@@ -182,7 +205,7 @@ export default async function HomePage() {
                 <div className="absolute w-56 h-56 rounded-full bg-orange-500/20 blur-3xl" />
                 <img
                   src="/assets/fox_happy.png"
-                  alt="FoxDesk AI Companion"
+                  alt="FoxPet AI Companion"
                   className="relative w-52 h-52 md:w-64 md:h-64 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.7)]"
                 />
               </div>
@@ -277,11 +300,34 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Community Feedback Form */}
+        <FeedbackSection />
       </main>
 
-      <footer className="border-t border-white/10 py-6 px-4 text-center text-xs text-slate-500">
-        FoxDesk AI · Built with Next.js, TypeScript &amp; Supabase · Local-First
-        Desktop Companion
+      <footer className="border-t border-white/10 py-8 px-4 text-xs text-slate-400">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <span>
+            FoxPet AI (foxpetai) · Built with Next.js, TypeScript &amp; Supabase
+          </span>
+          <div className="flex flex-wrap items-center gap-5">
+            <a href="/privacy" className="hover:text-white transition">
+              Privacy Policy
+            </a>
+            <a href="/terms" className="hover:text-white transition">
+              Terms &amp; Conditions
+            </a>
+            <a href="#feedback" className="hover:text-white transition">
+              Feedback
+            </a>
+            <a href="/auth" className="hover:text-white transition">
+              Sign In
+            </a>
+            <a href="/profile" className="hover:text-white transition">
+              Profile
+            </a>
+          </div>
+        </div>
       </footer>
     </div>
   );

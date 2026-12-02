@@ -13,12 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FoxDesk AI — Your Desktop. Your AI Companion.",
+  title: "FoxPet AI (foxpetai) — Your Desktop. Your AI Companion.",
   description:
     "Floating 3D AI Desktop Pet for Windows 10/11. Understands your work every 5s with Gemini Vision, keeps screenshots strictly local, and unlocks collectible pets.",
-  icons: {
-    icon: "/assets/app_icon.png",
-  },
 };
 
 export default function RootLayout({

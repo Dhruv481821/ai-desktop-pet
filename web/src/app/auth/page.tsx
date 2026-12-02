@@ -115,19 +115,19 @@ export default function AuthPage() {
           className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white mb-6"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to FoxDesk AI
+          Back to FoxPet AI
         </Link>
 
         <div className="rounded-3xl bg-[#11172a] border border-white/15 p-6 md:p-8 shadow-2xl">
           <div className="flex items-center gap-3 mb-3">
             <img
               src="/assets/app_icon.png"
-              alt="FoxDesk AI"
+              alt="FoxPet AI"
               className="w-10 h-10 rounded-xl"
             />
             <div>
               <h1 className="text-xl font-bold text-white">
-                FoxDesk Account
+                FoxPet AI Account
               </h1>
               <p className="text-xs text-slate-400">
                 Save your unlocked pets &amp; sync across devices

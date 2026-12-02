@@ -25,7 +25,7 @@ interface PetStoreClientProps {
   initialPets: PetCatalogItem[];
 }
 
-type RarityFilter = "all" | PetRarity;
+type RarityFilter = PetRarity;
 
 interface RazorpayResponse {
   razorpay_order_id: string;
@@ -54,7 +54,7 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
-  const [filter, setFilter] = useState<RarityFilter>("all");
+  const [filter, setFilter] = useState<RarityFilter>("free");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [hasVip, setHasVip] = useState(false);
   const [unlockedIds, setUnlockedIds] = useState<Set<string>>(
@@ -117,7 +117,6 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   }, [refreshMyPets]);
 
   const filteredPets = useMemo(() => {
-    if (filter === "all") return initialPets;
     return initialPets.filter((p) => p.rarity === filter);
   }, [filter, initialPets]);
 
@@ -214,8 +213,8 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
         key: orderData.keyId,
         amount: orderData.amountPaise,
         currency: orderData.currency,
-        name: "FoxDesk AI",
-        description: orderData.itemName ?? label ?? "FoxDesk Companion Unlock",
+        name: "FoxPet AI",
+        description: orderData.itemName ?? label ?? "FoxPet Companion Unlock",
         order_id: orderData.orderId,
         prefill: {
           email: orderData.userEmail ?? userEmail ?? undefined,
@@ -262,7 +261,6 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   }
 
   const tabs: { id: RarityFilter; label: string }[] = [
-    { id: "all", label: `All (${initialPets.length})` },
     { id: "free", label: "Free Starter (3)" },
     { id: "normal", label: "Normal" },
     { id: "rare", label: "Rare" },
@@ -512,7 +510,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
             <div className="flex items-center gap-2.5 mb-2">
               <Sparkles className="w-5 h-5 text-orange-400" />
               <h3 className="text-lg font-bold text-white">
-                FoxDesk Account Sign In
+                FoxPet AI Account Sign In
               </h3>
             </div>
             <p className="text-xs text-slate-400 mb-5">

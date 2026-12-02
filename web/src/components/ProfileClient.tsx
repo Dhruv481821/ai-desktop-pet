@@ -104,7 +104,7 @@ export default function ProfileClient({
             className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Back to FoxDesk AI
+            Back to FoxPet AI
           </Link>
           <div className="flex items-center gap-2.5">
             {isAdmin && (

@@ -163,7 +163,7 @@ export default function AdminDashboardClient({
             <span className="text-slate-600">/</span>
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-300">
               <Shield className="w-4 h-4" />
-              FoxDesk Admin Handle
+              FoxPet AI Admin Handle
             </span>
           </div>
           <span className="text-xs text-slate-400">
