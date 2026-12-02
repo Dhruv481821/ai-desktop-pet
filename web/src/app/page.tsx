@@ -12,7 +12,12 @@ import CartButton from "@/components/CartButton";
 import NavbarAuth from "@/components/NavbarAuth";
 import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
-import { FALLBACK_PET_CATALOG, type PetCatalogItem } from "@/lib/pets";
+import {
+  FALLBACK_PET_CATALOG,
+  FREE_STARTER_IDS,
+  type PetCatalogItem,
+} from "@/lib/pets";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function loadPetCatalog(): Promise<PetCatalogItem[]> {
@@ -49,6 +54,7 @@ async function loadPetCatalog(): Promise<PetCatalogItem[]> {
 
 export default async function HomePage() {
   const supabase = await createSupabaseServerClient();
+  const admin = createSupabaseAdminClient();
   const [pets, authUser] = await Promise.all([
     loadPetCatalog(),
     supabase
@@ -56,6 +62,61 @@ export default async function HomePage() {
       : Promise.resolve(null),
   ]);
   const initialEmail = authUser?.email ?? null;
+  const initialActivePetId =
+    typeof authUser?.user_metadata?.active_pet_id === "string" &&
+    authUser.user_metadata.active_pet_id
+      ? authUser.user_metadata.active_pet_id
+      : "fox";
+
+  const unlockedSet = new Set<string>(FREE_STARTER_IDS);
+  let initialHasVip = false;
+  let initialPromoClaimed = false;
+  let initialPromoRemaining = 100;
+
+  const [promoCountRes, unlockedRes, subRes, promoClaimRes] = await Promise.all([
+    admin
+      ? admin
+          .from("launch_promo_claims")
+          .select("id", { count: "exact", head: true })
+      : Promise.resolve({ count: 0 }),
+    authUser && supabase
+      ? supabase
+          .from("user_unlocked_pets")
+          .select("pet_id")
+          .eq("user_id", authUser.id)
+      : Promise.resolve({ data: null }),
+    authUser && supabase
+      ? supabase
+          .from("subscriptions")
+          .select("status, current_period_end")
+          .eq("user_id", authUser.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    authUser && admin
+      ? admin
+          .from("launch_promo_claims")
+          .select("id")
+          .eq("user_id", authUser.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  if (typeof promoCountRes.count === "number") {
+    initialPromoRemaining = Math.max(0, 100 - promoCountRes.count);
+  }
+  for (const row of unlockedRes.data ?? []) {
+    if (row.pet_id) unlockedSet.add(row.pet_id);
+  }
+  if (
+    subRes.data?.status === "active" &&
+    (!subRes.data.current_period_end ||
+      new Date(subRes.data.current_period_end).getTime() > Date.now())
+  ) {
+    initialHasVip = true;
+  }
+  if (promoClaimRes.data) {
+    initialPromoClaimed = true;
+  }
 
   const highlights = [
     {
@@ -258,8 +319,16 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Interactive Pet Store (Step 1: Supabase Auth + Rarity Catalog) */}
-        <PetStoreClient initialPets={pets} />
+        {/* Interactive Pet Store */}
+        <PetStoreClient
+          initialPets={pets}
+          initialUserEmail={initialEmail}
+          initialUnlockedIds={Array.from(unlockedSet)}
+          initialHasVip={initialHasVip}
+          initialActivePetId={initialActivePetId}
+          initialPromoClaimed={initialPromoClaimed}
+          initialPromoRemaining={initialPromoRemaining}
+        />
 
         {/* Free API Key Setup */}
         <section id="api-guide" className="py-12 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
@@ -297,14 +366,12 @@ export default async function HomePage() {
           <div className="rounded-3xl bg-emerald-500/[0.05] border border-emerald-400/20 p-6 md:p-8 grid md:grid-cols-2 gap-6 items-center">
             <div>
               <h2 className="text-2xl font-bold text-white">
-                100% Local Privacy Architecture
+                100% Private &amp; Local
               </h2>
               <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-                Your activity database (<code>data\activity.db</code>), config,
-                and screenshots (<code>D:\AI_Pet_Screenshots</code> or{" "}
-                <code>%LOCALAPPDATA%\AI_Pet_Screenshots</code>) never leave your
-                computer for our servers. Only your account email &amp; unlocked
-                pet IDs are stored in Supabase.
+                Your screenshots and daily activity stay strictly on your own PC
+                and are never uploaded to our servers. We only save your account
+                email and unlocked pets so your collection stays synced.
               </p>
             </div>
             <div
@@ -331,9 +398,7 @@ export default async function HomePage() {
 
       <footer className="border-t border-white/10 py-8 px-4 sm:px-6 lg:px-10 xl:px-12 text-xs text-slate-400">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span>
-            FoxPet AI (foxpetai) · Built with Next.js, TypeScript &amp; Supabase
-          </span>
+          <span>© 2026 FoxPet AI (foxpetai). All rights reserved.</span>
           <div className="flex flex-wrap items-center gap-5">
             <a href="/privacy" className="hover:text-white transition">
               Privacy Policy

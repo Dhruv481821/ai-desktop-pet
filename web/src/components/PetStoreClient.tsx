@@ -32,6 +32,12 @@ import {
 
 interface PetStoreClientProps {
   initialPets: PetCatalogItem[];
+  initialUserEmail?: string | null;
+  initialUnlockedIds?: readonly string[];
+  initialHasVip?: boolean;
+  initialActivePetId?: string;
+  initialPromoClaimed?: boolean;
+  initialPromoRemaining?: number;
 }
 
 type RarityFilter = "collection" | "normal" | "rare" | "super_rare";
@@ -62,12 +68,20 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
+export default function PetStoreClient({
+  initialPets,
+  initialUserEmail = null,
+  initialUnlockedIds = FREE_STARTER_IDS,
+  initialHasVip = false,
+  initialActivePetId = "fox",
+  initialPromoClaimed = false,
+  initialPromoRemaining = 100,
+}: PetStoreClientProps) {
   const [filter, setFilter] = useState<RarityFilter>("collection");
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [hasVip, setHasVip] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(initialUserEmail);
+  const [hasVip, setHasVip] = useState(initialHasVip);
   const [unlockedIds, setUnlockedIds] = useState<Set<string>>(
-    () => new Set(FREE_STARTER_IDS)
+    () => new Set(initialUnlockedIds)
   );
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
@@ -76,12 +90,28 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [purchaseNotice, setPurchaseNotice] = useState<string | null>(null);
   const [selectedPet, setSelectedPet] = useState<PetCatalogItem | null>(null);
-  const [activePetId, setActivePetId] = useState<string>("fox");
+  const [activePetId, setActivePetId] = useState<string>(initialActivePetId);
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [previewMood, setPreviewMood] = useState<"idle" | "happy" | "focused">("idle");
   const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
-  const [promoClaimed, setPromoClaimed] = useState<boolean>(false);
-  const [promoRemaining, setPromoRemaining] = useState<number>(100);
+  const [promoClaimed, setPromoClaimed] = useState<boolean>(initialPromoClaimed);
+  const [promoRemaining, setPromoRemaining] = useState<number>(initialPromoRemaining);
+
+  useEffect(() => {
+    const navEntry = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (navEntry?.type === "reload") {
+      if (window.location.hash) {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search
+        );
+      }
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
+  }, []);
 
   const checkPromoStatus = useCallback(async () => {
     try {
@@ -198,7 +228,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/#store`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/`,
       },
     });
     if (error) {
@@ -220,7 +250,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
     const { error } = await supabase.auth.signInWithOtp({
       email: emailInput.trim(),
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/#store`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
       },
     });
     setAuthLoading(false);

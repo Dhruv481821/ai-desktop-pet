@@ -29,10 +29,8 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>
               FoxPet AI stores all desktop activity logs, daily summaries,
-              goals, and settings locally on your own Windows PC inside{" "}
-              <code className="text-orange-300">data/activity.db</code> and{" "}
-              <code className="text-orange-300">data/config.json</code>. FoxPet
-              AI servers never receive or store your screenshots or browsing
+              goals, and settings locally on your own Windows PC. FoxPet AI
+              servers never receive or store your screenshots or browsing
               history.
             </p>
           </section>
@@ -42,15 +40,11 @@ export default function PrivacyPolicyPage() {
               2. Strict Screenshot Vault &amp; Auto-Deletion
             </h2>
             <p>
-              Screenshots are saved strictly in one local folder (
-              <code className="text-orange-300">D:\AI_Pet_Screenshots</code> or{" "}
-              <code className="text-orange-300">
-                %LOCALAPPDATA%\AI_Pet_Screenshots
-              </code>
-              ). By default, screenshots are automatically deleted after your
-              10:00 PM daily summary is generated. Privacy keyword filters
-              automatically pause capture on sensitive windows (e.g., incognito,
-              passwords, OTP, netbanking).
+              Screenshots are saved strictly in one private local folder on your
+              computer and are automatically deleted after your 10:00 PM daily
+              summary is generated. Privacy keyword filters automatically pause
+              capture on sensitive windows (e.g., incognito, passwords, OTP,
+              netbanking).
             </p>
           </section>
 
