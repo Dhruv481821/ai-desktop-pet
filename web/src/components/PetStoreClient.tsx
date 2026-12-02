@@ -8,12 +8,10 @@ import {
   LogIn,
   LogOut,
   Play,
-  ShoppingCart,
   Sparkles,
   X,
 } from "lucide-react";
 import PetPowerControl from "@/components/PetPowerControl";
-import { addToCart } from "@/lib/cart";
 import {
   controlDesktopPet,
   getDesktopPetStatus,
@@ -438,8 +436,10 @@ export default function PetStoreClient({
         </div>
       </div>
 
-      {/* First-100 Launch Promo Banner (hidden once user has claimed or 0 left) */}
-      {!promoClaimed && promoRemaining > 0 && (
+      {/* First-100 Launch Promo Banner (hidden once user has claimed or has unlocked pets) */}
+      {!promoClaimed &&
+        unlockedIds.size <= FREE_STARTER_IDS.length &&
+        promoRemaining > 0 && (
         <div className="mb-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs text-emerald-100">
             <span className="font-bold text-emerald-300 uppercase tracking-wider">
@@ -656,61 +656,38 @@ export default function PetStoreClient({
                 </div>
               )}
 
-              <div className="mt-4 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleUnlockClick(pet);
-                  }}
-                  disabled={isBusy}
-                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60 ${
-                    isActive
-                      ? "bg-orange-500/20 text-orange-300 border border-orange-400/40"
-                      : isUnlocked
-                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20"
-                      : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
-                  }`}
-                >
-                  {isActive ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Active Pet ✓
-                    </>
-                  ) : isUnlocked ? (
-                    <>
-                      <Play className="w-3.5 h-3.5" />
-                      {pet.is_free ? "View & Activate" : "Unlocked · Activate"}
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="w-3.5 h-3.5" />
-                      {isBusy ? "Opening Checkout..." : `Unlock · ₹${pet.price_inr}`}
-                    </>
-                  )}
-                </button>
-                {!isUnlocked && (
-                  <button
-                    type="button"
-                    title="Add to Cart"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      addToCart({
-                        id: pet.id,
-                        name: pet.name,
-                        rarity: pet.rarity,
-                        price_inr: pet.price_inr,
-                        preview_image_url: pet.preview_image_url,
-                      });
-                      setPurchaseNotice(`${pet.name} added to My Cart!`);
-                    }}
-                    className="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0"
-                  >
-                    <ShoppingCart className="w-3.5 h-3.5 text-orange-400" />
-                    <span>+ Cart</span>
-                  </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleUnlockClick(pet);
+                }}
+                disabled={isBusy}
+                className={`mt-4 w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60 ${
+                  isActive
+                    ? "bg-orange-500/20 text-orange-300 border border-orange-400/40"
+                    : isUnlocked
+                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20"
+                    : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
+                }`}
+              >
+                {isActive ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Active Pet ✓
+                  </>
+                ) : isUnlocked ? (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    {pet.is_free ? "View & Activate" : "Unlocked · Activate"}
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3.5 h-3.5" />
+                    {isBusy ? "Opening Checkout..." : `Unlock · ₹${pet.price_inr}`}
+                  </>
                 )}
-              </div>
+              </button>
             </div>
           );
         })}
@@ -927,37 +904,18 @@ export default function PetStoreClient({
                     : "Activate This Pet ✨"}
                 </button>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const p = selectedPet;
-                      setSelectedPet(null);
-                      void startCheckout("pet", p.id, p.name);
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer"
-                  >
-                    <Lock className="w-4 h-4" />
-                    Unlock {selectedPet.name} · ₹{selectedPet.price_inr}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addToCart({
-                        id: selectedPet.id,
-                        name: selectedPet.name,
-                        rarity: selectedPet.rarity,
-                        price_inr: selectedPet.price_inr,
-                        preview_image_url: selectedPet.preview_image_url,
-                      });
-                      setPurchaseNotice(`${selectedPet.name} added to My Cart!`);
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-                  >
-                    <ShoppingCart className="w-3.5 h-3.5 text-orange-400" />
-                    Add to Cart
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const p = selectedPet;
+                    setSelectedPet(null);
+                    void startCheckout("pet", p.id, p.name);
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer"
+                >
+                  <Lock className="w-4 h-4" />
+                  Unlock {selectedPet.name} · ₹{selectedPet.price_inr}
+                </button>
               )}
 
               {/* 5. Launch / Turn Off Desktop Pet */}

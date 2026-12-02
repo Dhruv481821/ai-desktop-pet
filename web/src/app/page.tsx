@@ -8,7 +8,6 @@ import {
   Zap,
 } from "lucide-react";
 import FeedbackSection from "@/components/FeedbackSection";
-import CartButton from "@/components/CartButton";
 import NavbarAuth from "@/components/NavbarAuth";
 import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
@@ -77,7 +76,7 @@ export default async function HomePage() {
     admin
       ? admin
           .from("launch_promo_claims")
-          .select("id", { count: "exact", head: true })
+          .select("user_id", { count: "exact", head: true })
       : Promise.resolve({ count: 0 }),
     authUser && supabase
       ? supabase
@@ -95,7 +94,7 @@ export default async function HomePage() {
     authUser && admin
       ? admin
           .from("launch_promo_claims")
-          .select("id")
+          .select("user_id, pet_id")
           .eq("user_id", authUser.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -114,7 +113,7 @@ export default async function HomePage() {
   ) {
     initialHasVip = true;
   }
-  if (promoClaimRes.data) {
+  if (promoClaimRes.data || unlockedSet.size > FREE_STARTER_IDS.length) {
     initialPromoClaimed = true;
   }
 
@@ -226,10 +225,7 @@ export default async function HomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <CartButton />
-            <NavbarAuth initialEmail={initialEmail} />
-          </div>
+          <NavbarAuth initialEmail={initialEmail} />
         </div>
       </header>
 
