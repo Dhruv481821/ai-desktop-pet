@@ -6,6 +6,9 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
+
+from .config import ASSETS_DIR, DATA_DIR
 
 DEFAULT_API_BASE = "https://foxdesk-ai.vercel.app"
 SUPABASE_URL = "https://fdeejcxbxeiehxieevli.supabase.co"
@@ -19,6 +22,7 @@ class SyncResult:
 
     ok: bool
     email: str = ""
+    active_pet_id: str = ""
     unlocked_pet_ids: list[str] | None = None
     vip_active: bool = False
     error: str = ""
@@ -121,6 +125,7 @@ def sync_unlocked_pets(access_token: str, api_base: str = DEFAULT_API_BASE) -> S
         return SyncResult(
             ok=True,
             email=str(user_info.get("email") or ""),
+            active_pet_id=str(user_info.get("activePetId") or ""),
             unlocked_pet_ids=merged,
             vip_active=bool(body.get("hasActiveVip")),
         )
@@ -131,3 +136,35 @@ def sync_unlocked_pets(access_token: str, api_base: str = DEFAULT_API_BASE) -> S
         unlocked_pet_ids=list(FREE_STARTER_PETS),
         error=str(err or f"Sync failed (HTTP {status})"),
     )
+
+
+def ensure_pet_sprite(pet_id: str, api_base: str = DEFAULT_API_BASE) -> Path | None:
+    """Locate a pet's PNG locally or download it from FoxPet AI web assets."""
+    clean_id = pet_id.strip()
+    if not clean_id:
+        return None
+
+    cache_dir = DATA_DIR / "pets_cache"
+    candidates = [
+        ASSETS_DIR / f"{clean_id}.png",
+        ASSETS_DIR / "pets" / f"{clean_id}.png",
+        cache_dir / f"{clean_id}.png",
+    ]
+    for path in candidates:
+        if path.exists():
+            return path
+
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"{clean_id}.png"
+    url = f"{api_base.rstrip('/')}/assets/pets/{clean_id}.png"
+    try:
+        req = urllib.request.Request(url, headers={"Accept": "image/png"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status == 200:
+                data = resp.read()
+                if data:
+                    target.write_bytes(data)
+                    return target
+    except Exception:
+        pass
+    return None

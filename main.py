@@ -5,11 +5,12 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
@@ -17,6 +18,7 @@ from pet_app.analytics_dialog import AnalyticsDashboardDialog, MorningGoalsDialo
 from pet_app.buddy_dialog import BuddyAccountabilityDialog
 from pet_app.chat_dialog import AskPetDialog
 from pet_app.config import APP_DIR, ASSETS_DIR, AppConfig, load_config, save_config
+from pet_app.foxdesk_sync import SyncResult, ensure_pet_sprite, sync_unlocked_pets
 from pet_app.pet_widget import DesktopPetWidget
 from pet_app.scheduler import DailySummaryScheduler
 from pet_app.screenshot_vault import ScreenshotVault
@@ -68,10 +70,13 @@ def _set_windows_app_id() -> None:
             pass
 
 
-class PetApplicationController:
+class PetApplicationController(QObject):
     """Coordinates pet widget, tray icon, 5s tracker, 10 PM scheduler, and dialogs."""
 
+    _cloud_sync_ready = pyqtSignal(object)
+
     def __init__(self, app: QApplication) -> None:
+        super().__init__()
         self.app = app
         self.config: AppConfig = load_config()
         self.storage = ActivityStorage()
@@ -96,6 +101,10 @@ class PetApplicationController:
         self._chat_dlg: AskPetDialog | None = None
         self._buddy_dlg: BuddyAccountabilityDialog | None = None
         self._last_error_bubble_ts: float = 0.0
+        self._cloud_sync_ready.connect(self._apply_cloud_sync)
+        self._cloud_sync_timer = QTimer(self)
+        self._cloud_sync_timer.setInterval(20_000)
+        self._cloud_sync_timer.timeout.connect(self._trigger_cloud_sync)
 
         self._setup_tray()
         self._connect_signals()
@@ -209,12 +218,51 @@ class PetApplicationController:
     def start(self) -> None:
         self.pet.show()
         self.scheduler.start()
+        self._cloud_sync_timer.start()
+        QTimer.singleShot(2000, self._trigger_cloud_sync)
         if not self.config.resolve_api_key():
             QTimer.singleShot(400, self._run_first_time_setup)
             return
         self.tracker.start()
         if self.config.prompt_morning_goals:
             QTimer.singleShot(1500, self._maybe_prompt_morning_goals)
+
+    def _trigger_cloud_sync(self) -> None:
+        token = (self.config.foxdesk_access_token or "").strip()
+        if not token:
+            return
+        api_base = self.config.foxdesk_api_base
+
+        def _worker() -> None:
+            res = sync_unlocked_pets(token, api_base)
+            if res.ok and res.active_pet_id:
+                ensure_pet_sprite(res.active_pet_id, api_base)
+            self._cloud_sync_ready.emit(res)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _apply_cloud_sync(self, res: object) -> None:
+        if not isinstance(res, SyncResult) or not res.ok:
+            return
+        changed = False
+        if res.unlocked_pet_ids and res.unlocked_pet_ids != self.config.unlocked_pets:
+            self.config.unlocked_pets = res.unlocked_pet_ids
+            changed = True
+        if res.vip_active != self.config.vip_active:
+            self.config.vip_active = res.vip_active
+            changed = True
+        if res.email and res.email != self.config.foxdesk_email:
+            self.config.foxdesk_email = res.email
+            changed = True
+        if (
+            res.active_pet_id
+            and res.active_pet_id in (self.config.unlocked_pets or [])
+            and res.active_pet_id != self.config.pet_character
+        ):
+            self.change_character(res.active_pet_id)
+            return
+        if changed:
+            save_config(self.config)
 
     def _run_first_time_setup(self) -> None:
         dlg = WelcomeSetupDialog(self.config)

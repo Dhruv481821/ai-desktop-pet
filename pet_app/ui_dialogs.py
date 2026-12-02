@@ -719,4 +719,6 @@ class FoxDeskLoginDialog(QDialog):
         self._config.foxdesk_access_token = token
         self._config.unlocked_pets = res.unlocked_pet_ids or list(FREE_STARTER_PETS)
         self._config.vip_active = res.vip_active
+        if res.active_pet_id and res.active_pet_id in self._config.unlocked_pets:
+            self._config.pet_character = res.active_pet_id
         self.accept()

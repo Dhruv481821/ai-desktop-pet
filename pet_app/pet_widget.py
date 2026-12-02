@@ -51,13 +51,14 @@ class DesktopPetWidget(QWidget):
         is_deep_work_getter: Callable[[], bool] | None = None,
     ) -> None:
         super().__init__()
-        self._character = character if character in ("cat", "fox", "bot") else "cat"
+        self._character = (character or "fox").strip() or "fox"
         self._is_paused_getter = is_paused_getter or (lambda: False)
         self._is_deep_work_getter = is_deep_work_getter or (lambda: False)
         self._state = "watching"  # watching, focused, thinking, sleeping, paused, privacy, distracted, happy, error
         self._scale = 0.46
         self._sprites: dict[str, QPixmap] = {}
         self._load_sprites()
+        self._ensure_character_loaded(self._character)
 
         self._drag_offset: QPoint | None = None
         self._drag_moved = False
@@ -93,8 +94,10 @@ class DesktopPetWidget(QWidget):
         self.move(x, y)
 
     def set_character(self, character: str) -> None:
-        if character in ("cat", "fox", "bot"):
-            self._character = character
+        clean = (character or "").strip()
+        if clean:
+            self._ensure_character_loaded(clean)
+            self._character = clean
             self.update()
 
     def set_state(self, state: str) -> None:
@@ -116,6 +119,24 @@ class DesktopPetWidget(QWidget):
                     pix = QPixmap(str(path))
                     if not pix.isNull():
                         self._sprites[key] = pix
+
+        pets_dir = ASSETS_DIR / "pets"
+        if pets_dir.exists():
+            for png in pets_dir.glob("*.png"):
+                pix = QPixmap(str(png))
+                if not pix.isNull():
+                    self._sprites[png.stem] = pix
+
+    def _ensure_character_loaded(self, character: str) -> None:
+        if character in self._sprites:
+            return
+        from .foxdesk_sync import ensure_pet_sprite
+
+        sprite_path = ensure_pet_sprite(character)
+        if sprite_path and sprite_path.exists():
+            pix = QPixmap(str(sprite_path))
+            if not pix.isNull():
+                self._sprites[character] = pix
 
     def _resolve_sprite(self) -> tuple[QPixmap | None, bool]:
         """Return (pixmap, used_dedicated_pose) for the current character and state."""

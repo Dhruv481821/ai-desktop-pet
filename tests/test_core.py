@@ -614,17 +614,26 @@ def test_foxdesk_sync_and_config_defaults(monkeypatch) -> None:
         lambda url, **kwargs: (
             200,
             {
-                "user": {"email": "dhruv@example.com"},
+                "user": {"email": "dhruv@example.com", "activePetId": "panda"},
                 "hasActiveVip": True,
-                "unlockedPetIds": ["fox", "cat", "bot", "golden-kitsune"],
+                "unlockedPetIds": ["fox", "cat", "bot", "panda", "golden-kitsune"],
             },
         ),
     )
     res = foxdesk_sync.sync_unlocked_pets("fake-jwt-token")
     assert res.ok is True
     assert res.email == "dhruv@example.com"
+    assert res.active_pet_id == "panda"
     assert res.vip_active is True
     assert "golden-kitsune" in (res.unlocked_pet_ids or [])
+
+    _ensure_qapp()
+    from pet_app.pet_widget import DesktopPetWidget
+
+    widget = DesktopPetWidget(character="fox")
+    widget.set_character("panda")
+    assert widget._character == "panda"
+    assert "panda" in widget._sprites
 
 
 def test_daily_summary_quota_fallback(tmp_path: Path) -> None:
