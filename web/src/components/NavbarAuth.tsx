@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { User } from "lucide-react";
+import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface NavbarAuthProps {
@@ -20,10 +21,20 @@ export default function NavbarAuth({ initialEmail = null }: NavbarAuthProps) {
     async function sync() {
       if (!supabase) return;
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
       if (active) {
-        setEmail(user?.email ?? null);
+        setEmail(session?.user?.email ?? null);
+        if (session?.access_token) {
+          void pushAuthToDesktopPet({
+            accessToken: session.access_token,
+            email: session.user?.email ?? null,
+            activePetId:
+              typeof session.user?.user_metadata?.active_pet_id === "string"
+                ? session.user.user_metadata.active_pet_id
+                : null,
+          });
+        }
       }
     }
 
@@ -34,6 +45,16 @@ export default function NavbarAuth({ initialEmail = null }: NavbarAuthProps) {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active) {
         setEmail(session?.user?.email ?? null);
+        if (session?.access_token) {
+          void pushAuthToDesktopPet({
+            accessToken: session.access_token,
+            email: session.user?.email ?? null,
+            activePetId:
+              typeof session.user?.user_metadata?.active_pet_id === "string"
+                ? session.user.user_metadata.active_pet_id
+                : null,
+          });
+        }
       }
     });
 

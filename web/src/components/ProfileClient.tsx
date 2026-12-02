@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
+import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -89,6 +90,24 @@ export default function ProfileClient({
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [syncTokenCopied, setSyncTokenCopied] = useState(false);
+  const [desktopAutoSynced, setDesktopAutoSynced] = useState(false);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      const token = data.session?.access_token;
+      if (token) {
+        pushAuthToDesktopPet({
+          accessToken: token,
+          email: user.email,
+          activePetId: initialActivePetId,
+        }).then((ok) => {
+          if (ok) setDesktopAutoSynced(true);
+        });
+      }
+    });
+  }, [initialActivePetId, user.email]);
   const [celebrationPet, setCelebrationPet] = useState<{
     pet: PetCatalogItem;
     claimNumber: number;
@@ -128,6 +147,15 @@ export default function ProfileClient({
       });
       if (!error) {
         setActivePetId(petId);
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.access_token) {
+          const ok = await pushAuthToDesktopPet({
+            accessToken: data.session.access_token,
+            email: user.email,
+            activePetId: petId,
+          });
+          if (ok) setDesktopAutoSynced(true);
+        }
       }
     } finally {
       setEquipBusyId(null);
@@ -239,6 +267,11 @@ export default function ProfileClient({
               <div className="text-2xl font-bold text-white">{myPets.length}</div>
               <div className="text-xs text-slate-400">Unlocked Companions</div>
             </div>
+            {desktopAutoSynced && (
+              <span className="text-[11px] text-emerald-300 font-medium">
+                ● Desktop Pet Auto-Connected ✓
+              </span>
+            )}
             <button
               type="button"
               onClick={handleCopyDesktopToken}

@@ -636,6 +636,28 @@ def test_foxdesk_sync_and_config_defaults(monkeypatch) -> None:
     assert "panda" in widget._sprites
 
 
+def test_local_cloud_bridge_roundtrip() -> None:
+    import json as _json
+    import urllib.request as _req
+    from pet_app.local_bridge import LocalCloudBridge
+
+    received: list[dict] = []
+    bridge = LocalCloudBridge(lambda p: received.append(p), port=18767)
+    bridge.start()
+    try:
+        req = _req.Request(
+            "http://127.0.0.1:18767/api/cloud-auth",
+            data=_json.dumps({"accessToken": "tok_123", "activePetId": "panda"}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Origin": "https://foxdesk-ai.vercel.app"},
+            method="POST",
+        )
+        with _req.urlopen(req, timeout=3) as resp:
+            assert resp.status == 200
+        assert received == [{"accessToken": "tok_123", "activePetId": "panda"}]
+    finally:
+        bridge.stop()
+
+
 def test_daily_summary_quota_fallback(tmp_path: Path) -> None:
     from pet_app.gemini_client import GeminiClient
 

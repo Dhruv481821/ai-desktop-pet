@@ -19,6 +19,7 @@ from pet_app.buddy_dialog import BuddyAccountabilityDialog
 from pet_app.chat_dialog import AskPetDialog
 from pet_app.config import APP_DIR, ASSETS_DIR, AppConfig, load_config, save_config
 from pet_app.foxdesk_sync import SyncResult, ensure_pet_sprite, sync_unlocked_pets
+from pet_app.local_bridge import LocalCloudBridge
 from pet_app.pet_widget import DesktopPetWidget
 from pet_app.scheduler import DailySummaryScheduler
 from pet_app.screenshot_vault import ScreenshotVault
@@ -74,6 +75,7 @@ class PetApplicationController(QObject):
     """Coordinates pet widget, tray icon, 5s tracker, 10 PM scheduler, and dialogs."""
 
     _cloud_sync_ready = pyqtSignal(object)
+    _bridge_auth_received = pyqtSignal(dict)
 
     def __init__(self, app: QApplication) -> None:
         super().__init__()
@@ -102,6 +104,8 @@ class PetApplicationController(QObject):
         self._buddy_dlg: BuddyAccountabilityDialog | None = None
         self._last_error_bubble_ts: float = 0.0
         self._cloud_sync_ready.connect(self._apply_cloud_sync)
+        self._bridge_auth_received.connect(self._apply_bridge_auth)
+        self._bridge = LocalCloudBridge(lambda p: self._bridge_auth_received.emit(p))
         self._cloud_sync_timer = QTimer(self)
         self._cloud_sync_timer.setInterval(20_000)
         self._cloud_sync_timer.timeout.connect(self._trigger_cloud_sync)
@@ -218,6 +222,7 @@ class PetApplicationController(QObject):
     def start(self) -> None:
         self.pet.show()
         self.scheduler.start()
+        self._bridge.start()
         self._cloud_sync_timer.start()
         QTimer.singleShot(2000, self._trigger_cloud_sync)
         if not self.config.resolve_api_key():
@@ -263,6 +268,24 @@ class PetApplicationController(QObject):
             return
         if changed:
             save_config(self.config)
+
+    def _apply_bridge_auth(self, payload: dict) -> None:
+        token = str(payload.get("accessToken") or "").strip()
+        email = str(payload.get("email") or "").strip()
+        active_pet = str(payload.get("activePetId") or "").strip()
+        changed = False
+        if token and token != self.config.foxdesk_access_token:
+            self.config.foxdesk_access_token = token
+            changed = True
+        if email and email != self.config.foxdesk_email:
+            self.config.foxdesk_email = email
+            changed = True
+        if changed:
+            save_config(self.config)
+        if active_pet and active_pet in (self.config.unlocked_pets or []):
+            self.change_character(active_pet)
+        if token:
+            self._trigger_cloud_sync()
 
     def _run_first_time_setup(self) -> None:
         dlg = WelcomeSetupDialog(self.config)
@@ -569,6 +592,7 @@ class PetApplicationController(QObject):
             )
 
     def quit_app(self) -> None:
+        self._bridge.stop()
         self.tracker.stop()
         self.scheduler.stop()
         self.voice_speaker.stop()
