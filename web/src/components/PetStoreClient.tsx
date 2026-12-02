@@ -78,6 +78,26 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [previewMood, setPreviewMood] = useState<"idle" | "happy" | "focused">("idle");
   const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
+  const [promoClaimed, setPromoClaimed] = useState<boolean>(false);
+  const [promoRemaining, setPromoRemaining] = useState<number>(100);
+
+  const checkPromoStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/promo/claim-first-login");
+      if (!res.ok) return;
+      const json = await res.json();
+      setPromoClaimed(Boolean(json.userClaim));
+      if (typeof json.remaining === "number") {
+        setPromoRemaining(json.remaining);
+      }
+    } catch {
+      // Ignore transient promo fetch errors
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkPromoStatus();
+  }, [checkPromoStatus, userEmail]);
 
   useEffect(() => {
     void getDesktopPetStatus().then((st) => {
@@ -386,22 +406,24 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
         </div>
       </div>
 
-      {/* First-100 Launch Promo Banner */}
-      <div className="mb-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="text-xs text-emerald-100">
-          <span className="font-bold text-emerald-300 uppercase tracking-wider">
-            🎁 First 100 Launch Offer:
-          </span>{" "}
-          First 100 users get <strong>1 Normal Pet FREE (worth ₹69–₹99)</strong>{" "}
-          on their 1st login!
+      {/* First-100 Launch Promo Banner (hidden once user has claimed or 0 left) */}
+      {!promoClaimed && promoRemaining > 0 && (
+        <div className="mb-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-emerald-100">
+            <span className="font-bold text-emerald-300 uppercase tracking-wider">
+              🎁 First 100 Launch Offer ({promoRemaining}/100 left):
+            </span>{" "}
+            First 100 users get <strong>1 Normal Pet FREE (worth ₹69–₹99)</strong>{" "}
+            on their 1st login!
+          </div>
+          <a
+            href={userEmail ? "/profile" : "/auth"}
+            className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs shrink-0 text-center transition"
+          >
+            {userEmail ? "Claim in Profile →" : "Sign In to Claim Free Pet →"}
+          </a>
         </div>
-        <a
-          href={userEmail ? "/profile" : "/auth"}
-          className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs shrink-0 text-center transition"
-        >
-          {userEmail ? "Claim in Profile →" : "Sign In to Claim Free Pet →"}
-        </a>
-      </div>
+      )}
 
       {/* VIP All-Access Pass Banner */}
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-purple-500/15 border border-amber-400/30 p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
