@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import FeedbackSection from "@/components/FeedbackSection";
 import NavbarAuth from "@/components/NavbarAuth";
+import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
 import { FALLBACK_PET_CATALOG, type PetCatalogItem } from "@/lib/pets";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -191,6 +192,7 @@ export default async function HomePage() {
                   <KeyRound className="w-4 h-4 text-amber-400" />
                   Free API Key
                 </a>
+                <PetPowerControl />
               </div>
 
               <p className="mt-3 text-xs text-slate-400">

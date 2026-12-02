@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
+import PetPowerControl from "@/components/PetPowerControl";
 import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
 import {
   ArrowLeft,
@@ -272,15 +273,18 @@ export default function ProfileClient({
                 ● Desktop Pet Auto-Connected ✓
               </span>
             )}
-            <button
-              type="button"
-              onClick={handleCopyDesktopToken}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/35 text-indigo-200 text-xs font-semibold cursor-pointer transition"
-            >
-              {syncTokenCopied
-                ? "Copied! Paste in Desktop App ✓"
-                : "Copy Desktop Sync Token"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <PetPowerControl />
+              <button
+                type="button"
+                onClick={handleCopyDesktopToken}
+                className="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/35 text-indigo-200 text-xs font-semibold cursor-pointer transition"
+              >
+                {syncTokenCopied
+                  ? "Copied! Paste in Desktop App ✓"
+                  : "Copy Desktop Sync Token"}
+              </button>
+            </div>
           </div>
         </div>
 

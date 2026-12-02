@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 from pet_app.analytics_dialog import AnalyticsDashboardDialog, MorningGoalsDialog
 from pet_app.buddy_dialog import BuddyAccountabilityDialog
 from pet_app.chat_dialog import AskPetDialog
+from pet_app.autostart import register_url_protocol
 from pet_app.config import APP_DIR, ASSETS_DIR, AppConfig, load_config, save_config
 from pet_app.foxdesk_sync import SyncResult, ensure_pet_sprite, sync_unlocked_pets
 from pet_app.local_bridge import LocalCloudBridge
@@ -76,6 +77,7 @@ class PetApplicationController(QObject):
 
     _cloud_sync_ready = pyqtSignal(object)
     _bridge_auth_received = pyqtSignal(dict)
+    _bridge_control_received = pyqtSignal(dict)
 
     def __init__(self, app: QApplication) -> None:
         super().__init__()
@@ -105,7 +107,15 @@ class PetApplicationController(QObject):
         self._last_error_bubble_ts: float = 0.0
         self._cloud_sync_ready.connect(self._apply_cloud_sync)
         self._bridge_auth_received.connect(self._apply_bridge_auth)
-        self._bridge = LocalCloudBridge(lambda p: self._bridge_auth_received.emit(p))
+        self._bridge_control_received.connect(self._apply_bridge_control)
+        self._bridge = LocalCloudBridge(
+            on_auth_payload=lambda p: self._bridge_auth_received.emit(p),
+            on_control_payload=lambda p: self._bridge_control_received.emit(p),
+            get_status=lambda: {
+                "character": self.config.pet_character,
+                "paused": self.tracker.is_paused,
+            },
+        )
         self._cloud_sync_timer = QTimer(self)
         self._cloud_sync_timer.setInterval(20_000)
         self._cloud_sync_timer.timeout.connect(self._trigger_cloud_sync)
@@ -220,6 +230,7 @@ class PetApplicationController(QObject):
         self.scheduler.weekly_summary_failed.connect(self._on_weekly_failed)
 
     def start(self) -> None:
+        register_url_protocol()
         self.pet.show()
         self.scheduler.start()
         self._bridge.start()
@@ -286,6 +297,18 @@ class PetApplicationController(QObject):
             self.change_character(active_pet)
         if token:
             self._trigger_cloud_sync()
+
+    def _apply_bridge_control(self, payload: dict) -> None:
+        action = str(payload.get("action") or "").strip().lower()
+        if action == "quit":
+            self.quit_app()
+        elif action == "pause" and not self.tracker.is_paused:
+            self.toggle_pause()
+        elif action == "resume" and self.tracker.is_paused:
+            self.toggle_pause()
+        elif action == "show":
+            self.pet.show()
+            self.pet.raise_()
 
     def _run_first_time_setup(self) -> None:
         dlg = WelcomeSetupDialog(self.config)

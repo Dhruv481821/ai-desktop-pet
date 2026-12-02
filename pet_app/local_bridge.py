@@ -1,4 +1,4 @@
-"""Local loopback bridge (127.0.0.1:8767) for automatic website -> desktop pet login."""
+"""Local loopback bridge (127.0.0.1:8767) for website -> desktop pet auth & ON/OFF control."""
 
 from __future__ import annotations
 
@@ -17,14 +17,18 @@ ALLOWED_ORIGINS = {
 
 
 class LocalCloudBridge:
-    """Tiny localhost HTTP listener that receives auth tokens & pet picks from foxdesk-ai.vercel.app."""
+    """Tiny localhost HTTP listener for automatic auth sync and ON/OFF control from foxdesk-ai.vercel.app."""
 
     def __init__(
         self,
         on_auth_payload: Callable[[dict], None],
+        on_control_payload: Callable[[dict], None] | None = None,
+        get_status: Callable[[], dict] | None = None,
         port: int = BRIDGE_PORT,
     ) -> None:
         self._on_auth_payload = on_auth_payload
+        self._on_control_payload = on_control_payload
+        self._get_status = get_status
         self._port = port
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -44,7 +48,7 @@ class LocalCloudBridge:
             def _send_cors(self, status: int, body: dict | None = None) -> None:
                 self.send_response(status)
                 self.send_header("Access-Control-Allow-Origin", self._cors_origin())
-                self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
@@ -54,8 +58,15 @@ class LocalCloudBridge:
             def do_OPTIONS(self) -> None:  # noqa: N802
                 self._send_cors(204)
 
+            def do_GET(self) -> None:  # noqa: N802
+                if self.path != "/api/status":
+                    self._send_cors(404, {"error": "Not found"})
+                    return
+                info = parent._get_status() if parent._get_status else {}
+                self._send_cors(200, {"running": True, **info})
+
             def do_POST(self) -> None:  # noqa: N802
-                if self.path != "/api/cloud-auth":
+                if self.path not in ("/api/cloud-auth", "/api/cloud-control"):
                     self._send_cors(404, {"error": "Not found"})
                     return
                 try:
@@ -74,7 +85,10 @@ class LocalCloudBridge:
                 if not isinstance(payload, dict):
                     self._send_cors(400, {"error": "Expected JSON object"})
                     return
-                parent._on_auth_payload(payload)
+                if self.path == "/api/cloud-auth":
+                    parent._on_auth_payload(payload)
+                elif parent._on_control_payload is not None:
+                    parent._on_control_payload(payload)
                 self._send_cors(200, {"ok": True})
 
             def log_message(self, format: str, *args) -> None:  # noqa: A002

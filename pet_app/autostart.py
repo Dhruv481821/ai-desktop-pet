@@ -59,3 +59,36 @@ def set_autostart_enabled(enabled: bool, value_name: str = APP_RUN_VALUE_NAME) -
                 winreg.DeleteValue(key, value_name)
             except FileNotFoundError:
                 pass
+
+
+def register_url_protocol(scheme: str = "foxpet", app_dir: Path = APP_DIR) -> None:
+    """Register foxpet:// custom URL protocol in HKCU\\Software\\Classes (no admin needed)."""
+    if os.name != "nt":
+        return
+    import winreg
+
+    cmd = f'{build_autostart_command(app_dir)} "%1"'
+    base = rf"Software\Classes\{scheme}"
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, base, 0, winreg.KEY_SET_VALUE) as key:
+        winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:FoxPet AI Protocol")
+        winreg.SetValueEx(key, "URL Protocol", 0, winreg.REG_SZ, "")
+    with winreg.CreateKeyEx(
+        winreg.HKEY_CURRENT_USER, rf"{base}\shell\open\command", 0, winreg.KEY_SET_VALUE
+    ) as cmd_key:
+        winreg.SetValueEx(cmd_key, "", 0, winreg.REG_SZ, cmd)
+
+
+def is_url_protocol_registered(scheme: str = "foxpet") -> bool:
+    """Return True if the custom URL protocol is registered for the current user."""
+    if os.name != "nt":
+        return False
+    import winreg
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, rf"Software\Classes\{scheme}\shell\open\command", 0, winreg.KEY_READ
+        ) as key:
+            val, _ = winreg.QueryValueEx(key, "")
+            return bool(str(val).strip())
+    except OSError:
+        return False

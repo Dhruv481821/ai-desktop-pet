@@ -642,7 +642,13 @@ def test_local_cloud_bridge_roundtrip() -> None:
     from pet_app.local_bridge import LocalCloudBridge
 
     received: list[dict] = []
-    bridge = LocalCloudBridge(lambda p: received.append(p), port=18767)
+    controls: list[dict] = []
+    bridge = LocalCloudBridge(
+        on_auth_payload=lambda p: received.append(p),
+        on_control_payload=lambda p: controls.append(p),
+        get_status=lambda: {"character": "panda", "paused": False},
+        port=18767,
+    )
     bridge.start()
     try:
         req = _req.Request(
@@ -654,6 +660,21 @@ def test_local_cloud_bridge_roundtrip() -> None:
         with _req.urlopen(req, timeout=3) as resp:
             assert resp.status == 200
         assert received == [{"accessToken": "tok_123", "activePetId": "panda"}]
+
+        with _req.urlopen("http://127.0.0.1:18767/api/status", timeout=3) as st_resp:
+            st = _json.loads(st_resp.read().decode("utf-8"))
+            assert st["running"] is True
+            assert st["character"] == "panda"
+
+        ctrl_req = _req.Request(
+            "http://127.0.0.1:18767/api/cloud-control",
+            data=_json.dumps({"action": "quit"}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Origin": "https://foxdesk-ai.vercel.app"},
+            method="POST",
+        )
+        with _req.urlopen(ctrl_req, timeout=3) as ctrl_resp:
+            assert ctrl_resp.status == 200
+        assert controls == [{"action": "quit"}]
     finally:
         bridge.stop()
 
