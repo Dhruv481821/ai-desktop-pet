@@ -8,6 +8,7 @@ import {
   Zap,
 } from "lucide-react";
 import FeedbackSection from "@/components/FeedbackSection";
+import CartButton from "@/components/CartButton";
 import NavbarAuth from "@/components/NavbarAuth";
 import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
@@ -164,7 +165,10 @@ export default async function HomePage() {
             </a>
           </nav>
 
-          <NavbarAuth initialEmail={initialEmail} />
+          <div className="flex items-center gap-2.5 shrink-0">
+            <CartButton />
+            <NavbarAuth initialEmail={initialEmail} />
+          </div>
         </div>
       </header>
 

@@ -95,7 +95,19 @@ export default async function ProfilePage() {
 
   return (
     <ProfileClient
-      user={{ id: user.id, email: user.email ?? "User" }}
+      user={{
+        id: user.id,
+        email: user.email ?? "User",
+        createdAt: user.created_at ?? "",
+        displayName:
+          typeof user.user_metadata?.display_name === "string"
+            ? user.user_metadata.display_name
+            : "",
+        focusGoal:
+          typeof user.user_metadata?.focus_goal === "string"
+            ? user.user_metadata.focus_goal
+            : "",
+      }}
       isAdmin={isAdminEmail(user.email)}
       vipActive={Boolean(vipActive)}
       vipPlan={subRow?.plan ?? "free"}
