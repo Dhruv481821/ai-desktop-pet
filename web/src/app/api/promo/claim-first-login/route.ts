@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { FALLBACK_PET_CATALOG } from "@/lib/pets";
 import {
   createSupabaseAdminClient,
   isSupabaseAdminConfigured,
@@ -103,11 +104,50 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { petId?: string };
   const requestedPetId = body.petId?.trim() || "panda";
 
-  const { data: pet } = await admin
+  const { data: dbPet, error: petErr } = await admin
     .from("pet_catalog")
     .select("id, name, rarity, is_active, preview_image_url")
     .eq("id", requestedPetId)
     .maybeSingle();
+
+  if (petErr) {
+    return NextResponse.json(
+      { error: `Catalog lookup failed: ${petErr.message}` },
+      { status: 500 }
+    );
+  }
+
+  let pet = dbPet;
+  if (!pet) {
+    const fallback = FALLBACK_PET_CATALOG.find(
+      (p) => p.id === requestedPetId && p.rarity === "normal"
+    );
+    if (fallback) {
+      await admin.from("pet_catalog").upsert(
+        {
+          id: fallback.id,
+          name: fallback.name,
+          tagline: fallback.tagline,
+          rarity: fallback.rarity,
+          price_inr: fallback.price_inr,
+          price_usd_cents: fallback.price_usd_cents,
+          is_free: false,
+          is_active: true,
+          accent_color: fallback.accent_color,
+          preview_image_url: fallback.preview_image_url,
+          sort_order: fallback.sort_order,
+        },
+        { onConflict: "id" }
+      );
+      pet = {
+        id: fallback.id,
+        name: fallback.name,
+        rarity: fallback.rarity,
+        is_active: true,
+        preview_image_url: fallback.preview_image_url,
+      };
+    }
+  }
 
   if (!pet || !pet.is_active || pet.rarity !== "normal") {
     return NextResponse.json(
