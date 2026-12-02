@@ -32,7 +32,7 @@ interface PetStoreClientProps {
   initialPets: PetCatalogItem[];
 }
 
-type RarityFilter = PetRarity;
+type RarityFilter = "collection" | "normal" | "rare" | "super_rare";
 
 interface RazorpayResponse {
   razorpay_order_id: string;
@@ -61,7 +61,7 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
-  const [filter, setFilter] = useState<RarityFilter>("free");
+  const [filter, setFilter] = useState<RarityFilter>("collection");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [hasVip, setHasVip] = useState(false);
   const [unlockedIds, setUnlockedIds] = useState<Set<string>>(
@@ -141,9 +141,21 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
     };
   }, [refreshMyPets]);
 
+  const collectionCount = useMemo(
+    () =>
+      initialPets.filter((p) => unlockedIds.has(p.id) || p.is_free || hasVip)
+        .length,
+    [hasVip, initialPets, unlockedIds]
+  );
+
   const filteredPets = useMemo(() => {
+    if (filter === "collection") {
+      return initialPets.filter(
+        (p) => unlockedIds.has(p.id) || p.is_free || hasVip
+      );
+    }
     return initialPets.filter((p) => p.rarity === filter);
-  }, [filter, initialPets]);
+  }, [filter, hasVip, initialPets, unlockedIds]);
 
   async function handleGoogleLogin() {
     const supabase = createSupabaseBrowserClient();
@@ -313,7 +325,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   }
 
   const tabs: { id: RarityFilter; label: string }[] = [
-    { id: "free", label: "Free Starter (3)" },
+    { id: "collection", label: `My Collection (${collectionCount})` },
     { id: "normal", label: "Normal" },
     { id: "rare", label: "Rare" },
     { id: "super_rare", label: "Super Rare" },
