@@ -29,7 +29,14 @@ async function loadPetCatalog(): Promise<PetCatalogItem[]> {
     if (error || !data || data.length === 0) {
       return FALLBACK_PET_CATALOG;
     }
-    return data as PetCatalogItem[];
+    const fallbackImgMap = new Map(
+      FALLBACK_PET_CATALOG.map((p) => [p.id, p.preview_image_url])
+    );
+    return (data as PetCatalogItem[]).map((item) => ({
+      ...item,
+      preview_image_url:
+        item.preview_image_url ?? fallbackImgMap.get(item.id) ?? null,
+    }));
   } catch {
     return FALLBACK_PET_CATALOG;
   }

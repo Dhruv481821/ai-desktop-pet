@@ -83,6 +83,16 @@ export default async function ProfilePage() {
       ? user.user_metadata.active_pet_id
       : "fox";
 
+  const fallbackImgMap = new Map(
+    FALLBACK_PET_CATALOG.map((p) => [p.id, p.preview_image_url])
+  );
+  const enrichedPets = (
+    (catalogRows as PetCatalogItem[] | null) ?? FALLBACK_PET_CATALOG
+  ).map((p) => ({
+    ...p,
+    preview_image_url: p.preview_image_url ?? fallbackImgMap.get(p.id) ?? null,
+  }));
+
   return (
     <ProfileClient
       user={{ id: user.id, email: user.email ?? "User" }}
@@ -91,7 +101,7 @@ export default async function ProfilePage() {
       vipPlan={subRow?.plan ?? "free"}
       initialActivePetId={initialActivePetId}
       unlockedPetIds={Array.from(unlockedSet)}
-      allPets={(catalogRows as PetCatalogItem[] | null) ?? FALLBACK_PET_CATALOG}
+      allPets={enrichedPets}
       promoRemaining={promoRemaining}
       promoClaim={
         (promoClaimRes.data as { pet_id: string; claim_number: number } | null) ??

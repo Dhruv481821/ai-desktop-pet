@@ -29,7 +29,15 @@ export async function GET(request: Request) {
 
     const { data, error } = await query;
     if (!error && data && data.length > 0) {
-      return NextResponse.json({ source: "supabase", pets: data });
+      const fallbackImgMap = new Map(
+        FALLBACK_PET_CATALOG.map((p) => [p.id, p.preview_image_url])
+      );
+      const enriched = data.map((item) => ({
+        ...item,
+        preview_image_url:
+          item.preview_image_url ?? fallbackImgMap.get(item.id) ?? null,
+      }));
+      return NextResponse.json({ source: "supabase", pets: enriched });
     }
   }
 

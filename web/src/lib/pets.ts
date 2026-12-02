@@ -69,7 +69,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 0,
     is_free: true,
     accent_color: "#f59e0b",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/cat.png",
     sort_order: 2,
   },
   {
@@ -81,7 +81,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 0,
     is_free: true,
     accent_color: "#38bdf8",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/bot.png",
     sort_order: 3,
   },
   {
@@ -93,7 +93,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 149,
     is_free: false,
     accent_color: "#22c55e",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/panda.png",
     sort_order: 10,
   },
   {
@@ -105,7 +105,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 179,
     is_free: false,
     accent_color: "#06b6d4",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/penguin.png",
     sort_order: 11,
   },
   {
@@ -117,7 +117,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 199,
     is_free: false,
     accent_color: "#eab308",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/shiba.png",
     sort_order: 12,
   },
   {
@@ -129,7 +129,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 229,
     is_free: false,
     accent_color: "#ec4899",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/bunny.png",
     sort_order: 13,
   },
   {
@@ -141,7 +141,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#ef4444",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/baby-dragon.png",
     sort_order: 20,
   },
   {
@@ -153,7 +153,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 649,
     is_free: false,
     accent_color: "#8b5cf6",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/cyber-wolf.png",
     sort_order: 21,
   },
   {
@@ -165,7 +165,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 699,
     is_free: false,
     accent_color: "#f97316",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/red-panda.png",
     sort_order: 22,
   },
   {
@@ -177,7 +177,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 899,
     is_free: false,
     accent_color: "#facc15",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/golden-kitsune.png",
     sort_order: 30,
   },
   {
@@ -189,7 +189,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 999,
     is_free: false,
     accent_color: "#a855f7",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/galaxy-phoenix.png",
     sort_order: 31,
   },
 ];
