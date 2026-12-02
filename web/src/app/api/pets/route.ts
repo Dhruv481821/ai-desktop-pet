@@ -37,7 +37,11 @@ export async function GET(request: Request) {
         preview_image_url:
           item.preview_image_url ?? fallbackImgMap.get(item.id) ?? null,
       }));
-      return NextResponse.json({ source: "supabase", pets: enriched });
+      const dbIds = new Set(enriched.map((p) => p.id));
+      const extra = FALLBACK_PET_CATALOG.filter(
+        (p) => !dbIds.has(p.id) && (!rarityParam || p.rarity === rarityParam)
+      );
+      return NextResponse.json({ source: "supabase", pets: [...enriched, ...extra] });
     }
   }
 

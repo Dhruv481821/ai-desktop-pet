@@ -33,11 +33,14 @@ async function loadPetCatalog(): Promise<PetCatalogItem[]> {
     const fallbackImgMap = new Map(
       FALLBACK_PET_CATALOG.map((p) => [p.id, p.preview_image_url])
     );
-    return (data as PetCatalogItem[]).map((item) => ({
+    const dbPets = (data as PetCatalogItem[]).map((item) => ({
       ...item,
       preview_image_url:
         item.preview_image_url ?? fallbackImgMap.get(item.id) ?? null,
     }));
+    const dbIds = new Set(dbPets.map((p) => p.id));
+    const extraLocal = FALLBACK_PET_CATALOG.filter((p) => !dbIds.has(p.id));
+    return [...dbPets, ...extraLocal];
   } catch {
     return FALLBACK_PET_CATALOG;
   }
