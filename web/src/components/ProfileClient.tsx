@@ -72,7 +72,6 @@ export default function ProfileClient({
   const [unlockedIds] = useState<string[]>(initialUnlocked);
   const [activePetId, setActivePetId] = useState<string>(initialActivePetId);
   const [equipBusyId, setEquipBusyId] = useState<string | null>(null);
-  const [syncTokenCopied, setSyncTokenCopied] = useState(false);
   const [idCopied, setIdCopied] = useState(false);
   const [desktopAutoSynced, setDesktopAutoSynced] = useState(false);
   const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
@@ -176,18 +175,6 @@ export default function ProfileClient({
     await supabase.auth.signOut();
     router.push("/");
     router.refresh();
-  }
-
-  async function handleCopyDesktopToken() {
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) return;
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (token && navigator.clipboard) {
-      await navigator.clipboard.writeText(token);
-      setSyncTokenCopied(true);
-      setTimeout(() => setSyncTokenCopied(false), 3000);
-    }
   }
 
   async function handleCopyId() {
@@ -550,21 +537,11 @@ export default function ProfileClient({
               )}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Control your live Windows companion directly from the browser or
-              copy your sync token if needed.
+              Control your live Windows companion directly from the browser.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <PetPowerControl />
-            <button
-              type="button"
-              onClick={handleCopyDesktopToken}
-              className="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/35 text-indigo-200 text-xs font-semibold cursor-pointer transition"
-            >
-              {syncTokenCopied
-                ? "Copied! Paste in Desktop App ✓"
-                : "Copy Desktop Sync Token"}
-            </button>
           </div>
         </div>
 
