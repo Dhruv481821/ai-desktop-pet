@@ -2,6 +2,7 @@ export interface DesktopPetStatus {
   running: boolean;
   character?: string;
   paused?: boolean;
+  size?: "small" | "medium" | "large";
 }
 
 export async function pushAuthToDesktopPet(payload: {
@@ -51,7 +52,8 @@ export async function getDesktopPetStatus(): Promise<DesktopPetStatus> {
 }
 
 export async function controlDesktopPet(
-  action: "quit" | "pause" | "resume" | "show"
+  action: "quit" | "pause" | "resume" | "show" | "set_size",
+  extra?: Record<string, unknown>
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
   const controller = new AbortController();
@@ -60,7 +62,7 @@ export async function controlDesktopPet(
     const res = await fetch("http://127.0.0.1:8767/api/cloud-control", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...(extra ?? {}) }),
       signal: controller.signal,
     });
     return res.ok;

@@ -11,7 +11,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
+import PetPowerControl from "@/components/PetPowerControl";
+import {
+  controlDesktopPet,
+  getDesktopPetStatus,
+  pushAuthToDesktopPet,
+} from "@/lib/desktopBridge";
 import {
   FREE_STARTER_IDS,
   RARITY_META,
@@ -71,6 +76,18 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [selectedPet, setSelectedPet] = useState<PetCatalogItem | null>(null);
   const [activePetId, setActivePetId] = useState<string>("fox");
   const [activatingId, setActivatingId] = useState<string | null>(null);
+  const [previewMood, setPreviewMood] = useState<"idle" | "happy" | "focused">("idle");
+  const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
+
+  useEffect(() => {
+    if (!selectedPet) return;
+    setPreviewMood("idle");
+    void getDesktopPetStatus().then((st) => {
+      if (st.running && st.size) {
+        setPetSize(st.size);
+      }
+    });
+  }, [selectedPet]);
 
   const supabaseConfigured = isSupabaseConfigured();
 
@@ -666,9 +683,27 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
               />
               {selectedPet.preview_image_url ? (
                 <img
-                  src={selectedPet.preview_image_url}
+                  src={
+                    selectedPet.id === "fox" && previewMood === "happy"
+                      ? "/assets/fox_happy.png"
+                      : selectedPet.id === "fox" && previewMood === "focused"
+                      ? "/assets/fox_focused.png"
+                      : selectedPet.preview_image_url
+                  }
                   alt={selectedPet.name}
-                  className="relative w-44 h-44 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.8)]"
+                  className={`relative object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.8)] transition-all duration-300 ${
+                    petSize === "small"
+                      ? "w-32 h-32"
+                      : petSize === "large"
+                      ? "w-52 h-52"
+                      : "w-44 h-44"
+                  } ${
+                    previewMood === "happy"
+                      ? "animate-bounce"
+                      : previewMood === "focused"
+                      ? "ring-2 ring-indigo-400/50 rounded-full p-2"
+                      : ""
+                  }`}
                 />
               ) : (
                 <Sparkles
@@ -678,12 +713,58 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
               )}
             </div>
 
+            {/* 1. Expression Preview */}
+            <div className="flex items-center justify-center gap-1.5 mb-4">
+              {(
+                [
+                  { id: "idle", label: "😌 Idle" },
+                  { id: "happy", label: "✨ Happy" },
+                  { id: "focused", label: "🎯 Focused" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setPreviewMood(m.id)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer ${
+                    previewMood === m.id
+                      ? "bg-orange-500/20 text-orange-300 border-orange-400/50"
+                      : "bg-white/5 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
             <h3 className="text-2xl font-extrabold text-white">
               {selectedPet.name}
             </h3>
-            <p className="text-sm text-slate-300 mt-2">{selectedPet.tagline}</p>
+            <p className="text-sm text-slate-300 mt-1.5">{selectedPet.tagline}</p>
 
-            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+            {/* 2. Live Pet Size Control */}
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <span className="text-[11px] text-slate-400">Desktop Size:</span>
+              {(["small", "medium", "large"] as const).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={async () => {
+                    setPetSize(sz);
+                    await controlDesktopPet("set_size", { size: sz });
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize border transition cursor-pointer ${
+                    petSize === sz
+                      ? "bg-indigo-500/25 text-indigo-200 border-indigo-400/50"
+                      : "bg-white/5 text-slate-400 border-white/10 hover:text-white"
+                  }`}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-2.5 justify-center items-center">
               {unlockedIds.has(selectedPet.id) ||
               selectedPet.is_free ||
               hasVip ? (
@@ -694,7 +775,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                     activePetId === selectedPet.id ||
                     activatingId === selectedPet.id
                   }
-                  className={`px-6 py-3 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                  className={`px-5 py-2.5 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer ${
                     activePetId === selectedPet.id
                       ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 cursor-default"
                       : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
@@ -702,10 +783,10 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {activePetId === selectedPet.id
-                    ? "Currently Active on Desktop ✓"
+                    ? "Currently Active ✓"
                     : activatingId === selectedPet.id
                     ? "Activating..."
-                    : "Activate This Pet Now ✨"}
+                    : "Activate This Pet ✨"}
                 </button>
               ) : (
                 <button
@@ -715,17 +796,20 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                     setSelectedPet(null);
                     void startCheckout("pet", p.id, p.name);
                   }}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer"
                 >
                   <Lock className="w-4 h-4" />
                   Unlock {selectedPet.name} · ₹{selectedPet.price_inr}
                 </button>
               )}
 
+              {/* 5. Launch / Turn Off Desktop Pet */}
+              <PetPowerControl />
+
               <button
                 type="button"
                 onClick={() => setSelectedPet(null)}
-                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-medium transition cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-medium transition cursor-pointer"
               >
                 Close
               </button>

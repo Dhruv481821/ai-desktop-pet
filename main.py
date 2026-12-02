@@ -114,6 +114,7 @@ class PetApplicationController(QObject):
             get_status=lambda: {
                 "character": self.config.pet_character,
                 "paused": self.tracker.is_paused,
+                "size": self.pet.current_size_name(),
             },
         )
         self._cloud_sync_timer = QTimer(self)
@@ -309,6 +310,12 @@ class PetApplicationController(QObject):
         elif action == "show":
             self.pet.show()
             self.pet.raise_()
+        elif action == "set_size":
+            size = str(payload.get("size") or "medium").strip().lower()
+            self.pet.set_pet_size(size)
+            size_map = {"small": 0.8, "medium": 1.0, "large": 1.3}
+            self.config.pet_scale = size_map.get(size, 1.0)
+            save_config(self.config)
 
     def _run_first_time_setup(self) -> None:
         dlg = WelcomeSetupDialog(self.config)

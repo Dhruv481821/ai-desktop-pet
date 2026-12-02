@@ -100,6 +100,24 @@ class DesktopPetWidget(QWidget):
             self._character = clean
             self.update()
 
+    def set_pet_size(self, size_name: str) -> None:
+        presets = {
+            "small": (0.36, 62),
+            "medium": (0.46, 76),
+            "large": (0.60, 98),
+        }
+        scale, box = presets.get((size_name or "").lower(), (0.46, 76))
+        self._scale = scale
+        self.setFixedSize(box, box)
+        self.update()
+
+    def current_size_name(self) -> str:
+        if self._scale <= 0.40:
+            return "small"
+        if self._scale >= 0.54:
+            return "large"
+        return "medium"
+
     def set_state(self, state: str) -> None:
         self._state = state
         self.update()
