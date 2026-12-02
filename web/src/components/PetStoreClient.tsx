@@ -80,6 +80,14 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
 
   useEffect(() => {
+    void getDesktopPetStatus().then((st) => {
+      if (st.running && st.size) {
+        setPetSize(st.size);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
     if (!selectedPet) return;
     setPreviewMood("idle");
     void getDesktopPetStatus().then((st) => {
@@ -551,6 +559,41 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                   {pet.tagline}
                 </p>
               </div>
+
+              {isUnlocked && (
+                <div
+                  className="mt-3 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span className="text-[11px] text-slate-400">Size:</span>
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        { id: "small", label: "S" },
+                        { id: "medium", label: "M" },
+                        { id: "large", label: "L" },
+                      ] as const
+                    ).map((sz) => (
+                      <button
+                        key={sz.id}
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          setPetSize(sz.id);
+                          await controlDesktopPet("set_size", { size: sz.id });
+                        }}
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+                          petSize === sz.id
+                            ? "bg-indigo-500 text-white"
+                            : "bg-white/5 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {sz.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <button
                 type="button"
