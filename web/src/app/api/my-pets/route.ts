@@ -72,6 +72,10 @@ export async function GET(request: Request) {
     user: {
       id: user.id,
       email: user.email,
+      activePetId:
+        typeof user.user_metadata?.active_pet_id === "string"
+          ? user.user_metadata.active_pet_id
+          : "fox",
     },
     subscription: subRow ?? {
       plan: "free",

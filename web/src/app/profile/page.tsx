@@ -78,12 +78,18 @@ export default async function ProfilePage() {
 
   const promoRemaining = Math.max(0, 100 - (promoCountRes.count ?? 0));
 
+  const initialActivePetId =
+    typeof user.user_metadata?.active_pet_id === "string"
+      ? user.user_metadata.active_pet_id
+      : "fox";
+
   return (
     <ProfileClient
       user={{ id: user.id, email: user.email ?? "User" }}
       isAdmin={isAdminEmail(user.email)}
       vipActive={Boolean(vipActive)}
       vipPlan={subRow?.plan ?? "free"}
+      initialActivePetId={initialActivePetId}
       unlockedPetIds={Array.from(unlockedSet)}
       allPets={(catalogRows as PetCatalogItem[] | null) ?? FALLBACK_PET_CATALOG}
       promoRemaining={promoRemaining}

@@ -3,15 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import confetti from "canvas-confetti";
 import {
   ArrowLeft,
   CheckCircle2,
   Crown,
   Gift,
   LogOut,
+  PartyPopper,
   Shield,
   Sparkles,
   User,
+  X,
 } from "lucide-react";
 import { RARITY_META, type PetCatalogItem } from "@/lib/pets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -30,6 +33,7 @@ interface ProfileClientProps {
   isAdmin: boolean;
   vipActive: boolean;
   vipPlan: string;
+  initialActivePetId: string;
   unlockedPetIds: string[];
   allPets: PetCatalogItem[];
   promoRemaining: number;
@@ -37,11 +41,38 @@ interface ProfileClientProps {
   orders: OrderRow[];
 }
 
+function firePartyConfetti() {
+  const colors = ["#f97316", "#facc15", "#34d399", "#38bdf8", "#a855f7", "#ffffff"];
+  void confetti({
+    particleCount: 110,
+    spread: 90,
+    origin: { y: 0.55 },
+    colors,
+  });
+  setTimeout(() => {
+    void confetti({
+      particleCount: 70,
+      angle: 60,
+      spread: 70,
+      origin: { x: 0.05, y: 0.65 },
+      colors,
+    });
+    void confetti({
+      particleCount: 70,
+      angle: 120,
+      spread: 70,
+      origin: { x: 0.95, y: 0.65 },
+      colors,
+    });
+  }, 220);
+}
+
 export default function ProfileClient({
   user,
   isAdmin,
   vipActive,
   vipPlan,
+  initialActivePetId,
   unlockedPetIds: initialUnlocked,
   allPets,
   promoRemaining: initialRemaining,
@@ -50,11 +81,17 @@ export default function ProfileClient({
 }: ProfileClientProps) {
   const router = useRouter();
   const [unlockedIds, setUnlockedIds] = useState<string[]>(initialUnlocked);
+  const [activePetId, setActivePetId] = useState<string>(initialActivePetId);
+  const [equipBusyId, setEquipBusyId] = useState<string | null>(null);
   const [promoClaim, setPromoClaim] = useState(initialClaim);
   const [promoRemaining, setPromoRemaining] = useState(initialRemaining);
   const [selectedPromoPet, setSelectedPromoPet] = useState("panda");
-  const [claimMsg, setClaimMsg] = useState<string | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
+  const [celebrationPet, setCelebrationPet] = useState<{
+    pet: PetCatalogItem;
+    claimNumber: number;
+  } | null>(null);
 
   const normalPets = allPets.filter((p) => p.rarity === "normal");
   const unlockedSet = new Set(unlockedIds);
@@ -68,9 +105,25 @@ export default function ProfileClient({
     router.refresh();
   }
 
+  async function handleEquipPet(petId: string) {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    setEquipBusyId(petId);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: { active_pet_id: petId },
+      });
+      if (!error) {
+        setActivePetId(petId);
+      }
+    } finally {
+      setEquipBusyId(null);
+    }
+  }
+
   async function handleClaimPromo() {
     setClaiming(true);
-    setClaimMsg(null);
+    setClaimError(null);
     try {
       const res = await fetch("/api/promo/claim-first-login", {
         method: "POST",
@@ -82,14 +135,29 @@ export default function ProfileClient({
         setPromoClaim(json.claim);
         setUnlockedIds((prev) => Array.from(new Set([...prev, selectedPromoPet])));
         setPromoRemaining((prev) => Math.max(0, prev - 1));
-        setClaimMsg(
-          `Congrats! You claimed ${json.petName} free as Launch User #${json.claim.claim_number}!`
-        );
+        const claimedObj =
+          allPets.find((p) => p.id === selectedPromoPet) ?? {
+            id: selectedPromoPet,
+            name: json.petName ?? selectedPromoPet,
+            tagline: "Unlocked via First-100 Launch Reward!",
+            rarity: "normal",
+            price_inr: 69,
+            price_usd_cents: 149,
+            is_free: false,
+            accent_color: "#34d399",
+            preview_image_url: json.petImageUrl ?? null,
+            sort_order: 10,
+          };
+        setCelebrationPet({
+          pet: claimedObj,
+          claimNumber: json.claim.claim_number ?? 1,
+        });
+        firePartyConfetti();
       } else {
-        setClaimMsg(json.error || "Could not claim reward.");
+        setClaimError(json.error || "Could not claim reward.");
       }
     } catch {
-      setClaimMsg("Network error while claiming.");
+      setClaimError("Network error while claiming. Please try again.");
     } finally {
       setClaiming(false);
     }
@@ -174,7 +242,7 @@ export default function ProfileClient({
               </h2>
               <p className="text-xs text-slate-300 mt-1">
                 Pick any Normal rarity pet below — it saves permanently to your
-                account and syncs to AIDesktopPet.exe.
+                account so you can select it anytime!
               </p>
             </div>
 
@@ -192,26 +260,33 @@ export default function ProfileClient({
                   ))}
                 </select>
                 <button
+                  type="button"
                   onClick={handleClaimPromo}
                   disabled={claiming}
-                  className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
                 >
+                  <PartyPopper className="w-3.5 h-3.5" />
                   {claiming ? "Claiming..." : "Claim Free Pet"}
                 </button>
               </div>
             )}
           </div>
-          {claimMsg && (
-            <p className="mt-3 text-xs text-emerald-200 font-medium">
-              {claimMsg}
-            </p>
+          {claimError && (
+            <div className="mt-3 p-3 rounded-xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200 font-medium">
+              {claimError}
+            </div>
           )}
         </div>
 
-        {/* Unlocked Pets */}
+        {/* Unlocked Pets — Click to Select Active Companion */}
         <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-white">Your Companions</h2>
+            <div>
+              <h2 className="text-lg font-bold text-white">Your Companions</h2>
+              <p className="text-xs text-slate-400">
+                Choose any unlocked pet below as your Active Companion.
+              </p>
+            </div>
             <Link
               href="/#store"
               className="text-xs text-orange-400 hover:text-orange-300 font-medium"
@@ -222,38 +297,60 @@ export default function ProfileClient({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
             {myPets.map((pet) => {
               const meta = RARITY_META[pet.rarity];
+              const isEquipped = activePetId === pet.id;
               return (
                 <div
                   key={pet.id}
-                  className="rounded-2xl bg-[#0d1326] border border-white/10 p-4 flex items-center gap-3.5"
+                  className={`rounded-2xl bg-[#0d1326] border p-4 flex flex-col justify-between gap-3 transition ${
+                    isEquipped
+                      ? "border-orange-400/60 shadow-lg shadow-orange-500/10"
+                      : "border-white/10 hover:border-white/25"
+                  }`}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
-                    {pet.preview_image_url ? (
-                      <img
-                        src={pet.preview_image_url}
-                        alt={pet.name}
-                        className="w-10 h-10 object-contain"
-                      />
-                    ) : (
-                      <Sparkles className="w-5 h-5 text-slate-400" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-white truncate">
-                      {pet.name}
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
+                      {pet.preview_image_url ? (
+                        <img
+                          src={pet.preview_image_url}
+                          alt={pet.name}
+                          className="w-10 h-10 object-contain"
+                        />
+                      ) : (
+                        <Sparkles
+                          className="w-5 h-5"
+                          style={{ color: pet.accent_color }}
+                        />
+                      )}
                     </div>
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-white truncate">
+                        {pet.name}
+                      </div>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full border ${meta.badgeClass}`}
+                        className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full border ${meta.badgeClass}`}
                       >
                         {meta.label}
                       </span>
-                      <span className="text-[11px] text-emerald-300 inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Unlocked
-                      </span>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleEquipPet(pet.id)}
+                    disabled={isEquipped || equipBusyId === pet.id}
+                    className={`w-full py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      isEquipped
+                        ? "bg-orange-500/20 text-orange-300 border border-orange-400/40 cursor-default"
+                        : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {isEquipped
+                      ? "Active Companion ✓"
+                      : equipBusyId === pet.id
+                      ? "Selecting..."
+                      : "Select This Pet"}
+                  </button>
                 </div>
               );
             })}
@@ -303,6 +400,83 @@ export default function ProfileClient({
           )}
         </div>
       </div>
+
+      {/* Half-Screen Celebration Reveal Modal */}
+      {celebrationPet && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl min-h-[50vh] rounded-3xl bg-gradient-to-b from-[#17203a] to-[#0b1021] border border-amber-400/40 p-8 shadow-2xl relative flex flex-col items-center justify-center text-center">
+            <button
+              type="button"
+              onClick={() => setCelebrationPet(null)}
+              className="absolute right-5 top-5 text-slate-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold mb-4">
+              <PartyPopper className="w-4 h-4" />
+              Launch User #{celebrationPet.claimNumber} · Unlocked Forever!
+            </div>
+
+            <div className="relative my-4 flex items-center justify-center">
+              <div
+                className="absolute w-52 h-52 rounded-full blur-3xl opacity-45 animate-pulse"
+                style={{ backgroundColor: celebrationPet.pet.accent_color }}
+              />
+              {celebrationPet.pet.preview_image_url ? (
+                <img
+                  src={celebrationPet.pet.preview_image_url}
+                  alt={celebrationPet.pet.name}
+                  className="relative w-48 h-48 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.8)]"
+                />
+              ) : (
+                <div
+                  className="relative w-40 h-40 rounded-3xl border border-white/20 flex flex-col items-center justify-center shadow-2xl"
+                  style={{
+                    backgroundColor: `${celebrationPet.pet.accent_color}25`,
+                  }}
+                >
+                  <Sparkles
+                    className="w-16 h-16"
+                    style={{ color: celebrationPet.pet.accent_color }}
+                  />
+                  <span className="text-[11px] text-slate-300 mt-2">
+                    Artwork Coming Soon
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <h2 className="text-3xl font-extrabold text-white mt-2">
+              {celebrationPet.pet.name}
+            </h2>
+            <p className="text-sm text-slate-300 mt-2 max-w-md">
+              Saved to your FoxPet AI profile! You can select it anytime under{" "}
+              <strong>Your Companions</strong>.
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3 justify-center">
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleEquipPet(celebrationPet.pet.id);
+                  setCelebrationPet(null);
+                }}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-sm hover:brightness-110 transition cursor-pointer"
+              >
+                Select as Active Pet Now ✨
+              </button>
+              <button
+                type="button"
+                onClick={() => setCelebrationPet(null)}
+                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-medium transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

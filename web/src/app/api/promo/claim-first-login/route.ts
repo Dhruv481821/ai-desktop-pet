@@ -105,7 +105,7 @@ export async function POST(request: Request) {
 
   const { data: pet } = await admin
     .from("pet_catalog")
-    .select("id, name, rarity, is_active")
+    .select("id, name, rarity, is_active, preview_image_url")
     .eq("id", requestedPetId)
     .maybeSingle();
 
@@ -124,12 +124,14 @@ export async function POST(request: Request) {
 
   if (claimErr) {
     return NextResponse.json(
-      { error: "Could not claim launch reward. Please try again." },
+      {
+        error: `Could not claim reward: ${claimErr.message}. (Make sure migrations_v2.sql has been run in Supabase.)`,
+      },
       { status: 500 }
     );
   }
 
-  await admin.from("user_unlocked_pets").upsert(
+  const { error: unlockErr } = await admin.from("user_unlocked_pets").upsert(
     {
       user_id: user.id,
       pet_id: pet.id,
@@ -139,9 +141,17 @@ export async function POST(request: Request) {
     { onConflict: "user_id,pet_id" }
   );
 
+  if (unlockErr) {
+    return NextResponse.json(
+      { error: `Claimed promo but failed to unlock pet: ${unlockErr.message}` },
+      { status: 500 }
+    );
+  }
+
   return NextResponse.json({
     ok: true,
     petName: pet.name,
+    petImageUrl: pet.preview_image_url ?? null,
     claim: claimRow,
   });
 }
