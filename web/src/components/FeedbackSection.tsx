@@ -44,7 +44,7 @@ export default function FeedbackSection() {
   }
 
   return (
-    <section id="feedback" className="py-12 px-4 max-w-6xl mx-auto">
+    <section id="feedback" className="py-12 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
       <div className="rounded-3xl bg-[#11172a]/90 border border-white/10 p-6 md:p-8 grid lg:grid-cols-[0.9fr_1.1fr] gap-8 items-start">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-orange-300 text-xs font-medium mb-3">

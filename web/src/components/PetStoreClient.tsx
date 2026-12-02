@@ -268,7 +268,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   ];
 
   return (
-    <section id="store" className="py-16 px-4 max-w-6xl mx-auto w-full">
+    <section id="store" className="py-16 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto w-full">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-orange-300 text-xs font-medium mb-3">
@@ -414,7 +414,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
       )}
 
       {/* Pet Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
         {filteredPets.map((pet) => {
           const meta = RARITY_META[pet.rarity];
           const isUnlocked = unlockedIds.has(pet.id) || pet.is_free || hasVip;

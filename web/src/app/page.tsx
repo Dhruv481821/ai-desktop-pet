@@ -103,7 +103,7 @@ export default async function HomePage() {
     <div className="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.16),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(249,115,22,0.12),_transparent_50%)]">
       {/* Top Navbar — Redesigned (No Download button in Navbar) */}
       <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#090d1a]/85 border-b border-white/10">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-3">
           <a href="#" className="flex items-center gap-2.5 shrink-0">
             <img
               src="/assets/app_icon.png"
@@ -154,8 +154,8 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="pt-10 pb-8 px-4 max-w-6xl mx-auto">
-          <div className="rounded-3xl bg-white/[0.04] border border-white/10 p-6 md:p-10 grid md:grid-cols-[1.3fr_0.9fr] gap-8 items-center shadow-2xl">
+        <section className="pt-8 pb-8 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
+          <div className="rounded-3xl bg-white/[0.04] border border-white/10 p-6 sm:p-8 lg:p-12 grid lg:grid-cols-[1.4fr_0.8fr] gap-8 items-center shadow-2xl">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-medium mb-4">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -242,7 +242,7 @@ export default async function HomePage() {
         <PetStoreClient initialPets={pets} />
 
         {/* Free API Key Setup */}
-        <section id="api-guide" className="py-12 px-4 max-w-6xl mx-auto">
+        <section id="api-guide" className="py-12 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
           <div className="rounded-3xl bg-white/[0.03] border border-white/10 p-6 md:p-8">
             <h2 className="text-2xl font-bold text-white mb-2">
               How to Get Your Free Gemini API Key
@@ -273,7 +273,7 @@ export default async function HomePage() {
         </section>
 
         {/* Privacy & Local Storage */}
-        <section id="privacy" className="py-8 px-4 max-w-6xl mx-auto">
+        <section id="privacy" className="py-8 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
           <div className="rounded-3xl bg-emerald-500/[0.05] border border-emerald-400/20 p-6 md:p-8 grid md:grid-cols-2 gap-6 items-center">
             <div>
               <h2 className="text-2xl font-bold text-white">
@@ -309,8 +309,8 @@ export default async function HomePage() {
         <FeedbackSection />
       </main>
 
-      <footer className="border-t border-white/10 py-8 px-4 text-xs text-slate-400">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className="border-t border-white/10 py-8 px-4 sm:px-6 lg:px-10 xl:px-12 text-xs text-slate-400">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <span>
             FoxPet AI (foxpetai) · Built with Next.js, TypeScript &amp; Supabase
           </span>
