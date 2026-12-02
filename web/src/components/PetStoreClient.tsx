@@ -570,15 +570,15 @@ export default function PetStoreClient({
                   >
                     {meta.label}
                   </span>
-                  <span className="text-xs font-semibold text-slate-200">
-                    {isActive ? (
-                      <span className="text-orange-300">● Active</span>
-                    ) : pet.is_free ? (
-                      "FREE"
-                    ) : (
-                      `₹${pet.price_inr}`
-                    )}
-                  </span>
+                  {isActive ? (
+                    <span className="text-xs font-semibold text-orange-300">
+                      ● Active
+                    </span>
+                  ) : !isUnlocked ? (
+                    <span className="text-xs font-semibold text-slate-200">
+                      {pet.is_free ? "FREE" : `₹${pet.price_inr}`}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="h-32 rounded-xl bg-gradient-to-b from-white/5 to-transparent flex items-center justify-center mb-3 relative overflow-hidden">
@@ -788,8 +788,12 @@ export default function PetStoreClient({
                 RARITY_META[selectedPet.rarity].badgeClass
               }`}
             >
-              {RARITY_META[selectedPet.rarity].label} ·{" "}
-              {selectedPet.is_free ? "FREE" : `₹${selectedPet.price_inr}`}
+              {RARITY_META[selectedPet.rarity].label}
+              {!(
+                unlockedIds.has(selectedPet.id) ||
+                selectedPet.is_free ||
+                hasVip
+              ) && ` · ₹${selectedPet.price_inr}`}
             </span>
 
             <div className="relative my-5 flex items-center justify-center">
