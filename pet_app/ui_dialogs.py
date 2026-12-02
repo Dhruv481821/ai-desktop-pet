@@ -28,6 +28,7 @@ from .config import AppConfig
 from .foxdesk_sync import (
     FREE_STARTER_PETS,
     send_email_otp,
+    sign_in_with_password,
     sync_unlocked_pets,
     verify_email_otp,
 )
@@ -642,13 +643,13 @@ class WelcomeSetupDialog(QDialog):
 
 
 class FoxDeskLoginDialog(QDialog):
-    """Email OTP login dialog to sync unlocked pets from FoxDesk AI."""
+    """Sign in via Email+Password, Desktop Sync Token (from /profile), or Email OTP."""
 
     def __init__(self, config: AppConfig, parent=None) -> None:
         super().__init__(parent)
         self._config = config
-        self.setWindowTitle("FoxDesk Account Sign In")
-        self.resize(420, 240)
+        self.setWindowTitle("FoxPet AI Account Sign In")
+        self.resize(450, 300)
         self.setStyleSheet(DARK_DIALOG_QSS)
 
         layout = QVBoxLayout(self)
@@ -656,26 +657,36 @@ class FoxDeskLoginDialog(QDialog):
         layout.setSpacing(10)
 
         info = QLabel(
-            "Sign in with the same email you use on foxdesk-ai.vercel.app "
-            "to unlock and sync your purchased & VIP Pass pets."
+            "Option 1 (Fastest for Google users): Open foxdesk-ai.vercel.app/profile, "
+            "click 'Copy Desktop Sync Token' and paste it below.\n"
+            "Option 2: Sign in with your FoxPet AI Email + Password."
         )
         info.setWordWrap(True)
         info.setStyleSheet("color: #b7c4e6; font-size: 12px;")
         layout.addWidget(info)
 
         form = QFormLayout()
-        email_row = QHBoxLayout()
+        self._token_edit = QLineEdit()
+        self._token_edit.setPlaceholderText("Paste Desktop Sync Token from /profile (recommended)")
+        form.addRow("Sync Token:", self._token_edit)
+
         self._email_edit = QLineEdit(config.foxdesk_email)
         self._email_edit.setPlaceholderText("you@example.com")
-        send_btn = QPushButton("Send Code")
-        send_btn.clicked.connect(self._on_send_code)
-        email_row.addWidget(self._email_edit, 1)
-        email_row.addWidget(send_btn)
-        form.addRow("Email:", email_row)
+        form.addRow("Email:", self._email_edit)
 
+        self._password_edit = QLineEdit()
+        self._password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self._password_edit.setPlaceholderText("Password (or leave blank if using Sync Token)")
+        form.addRow("Password:", self._password_edit)
+
+        otp_row = QHBoxLayout()
         self._otp_edit = QLineEdit()
-        self._otp_edit.setPlaceholderText("6-digit code from your email")
-        form.addRow("Login Code:", self._otp_edit)
+        self._otp_edit.setPlaceholderText("Optional 6-digit OTP")
+        send_btn = QPushButton("Send OTP")
+        send_btn.clicked.connect(self._on_send_code)
+        otp_row.addWidget(self._otp_edit, 1)
+        otp_row.addWidget(send_btn)
+        form.addRow("Email OTP:", otp_row)
         layout.addLayout(form)
 
         self._status_lbl = QLabel("")
@@ -687,7 +698,7 @@ class FoxDeskLoginDialog(QDialog):
         btn_row.addStretch(1)
         cancel_btn = QPushButton("Cancel")
         cancel_btn.clicked.connect(self.reject)
-        verify_btn = QPushButton("Verify && Sync Pets")
+        verify_btn = QPushButton("Connect && Sync Pets")
         verify_btn.clicked.connect(self._on_verify)
         btn_row.addWidget(cancel_btn)
         btn_row.addWidget(verify_btn)
@@ -701,13 +712,25 @@ class FoxDeskLoginDialog(QDialog):
         self._status_lbl.setText(msg)
 
     def _on_verify(self) -> None:
+        direct_token = self._token_edit.text().strip()
         email = self._email_edit.text().strip()
+        password = self._password_edit.text()
         code = self._otp_edit.text().strip()
-        ok, token, err = verify_email_otp(email, code)
-        if not ok:
-            self._status_lbl.setStyleSheet("color: #fca5a5; font-size: 12px;")
-            self._status_lbl.setText(err)
-            return
+
+        if direct_token:
+            token = direct_token
+        elif password:
+            ok, token, err = sign_in_with_password(email, password)
+            if not ok:
+                self._status_lbl.setStyleSheet("color: #fca5a5; font-size: 12px;")
+                self._status_lbl.setText(err)
+                return
+        else:
+            ok, token, err = verify_email_otp(email, code)
+            if not ok:
+                self._status_lbl.setStyleSheet("color: #fca5a5; font-size: 12px;")
+                self._status_lbl.setText(err)
+                return
 
         res = sync_unlocked_pets(token, self._config.foxdesk_api_base)
         if not res.ok:

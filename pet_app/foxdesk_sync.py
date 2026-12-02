@@ -103,6 +103,28 @@ def verify_email_otp(email: str, otp_code: str) -> tuple[bool, str, str]:
     return False, "", str(msg)
 
 
+def sign_in_with_password(email: str, password: str) -> tuple[bool, str, str]:
+    """Sign in with email & password via Supabase Auth and return (ok, access_token, error_msg)."""
+    clean_email = email.strip()
+    if not clean_email or not password:
+        return False, "", "Email and password are required."
+
+    status, body = _http_json(
+        f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
+        method="POST",
+        payload={"email": clean_email, "password": password},
+        headers={
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": f"Bearer {SUPABASE_PUBLISHABLE_KEY}",
+        },
+    )
+    token = body.get("access_token") if isinstance(body, dict) else None
+    if 200 <= status < 300 and token:
+        return True, str(token), ""
+    msg = body.get("msg") or body.get("error_description") or body.get("error") or f"HTTP {status}"
+    return False, "", str(msg)
+
+
 def sync_unlocked_pets(access_token: str, api_base: str = DEFAULT_API_BASE) -> SyncResult:
     """Fetch unlocked pet IDs and VIP status from FoxDesk AI /api/my-pets."""
     if not access_token.strip():

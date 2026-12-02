@@ -88,6 +88,7 @@ export default function ProfileClient({
   const [selectedPromoPet, setSelectedPromoPet] = useState("panda");
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
+  const [syncTokenCopied, setSyncTokenCopied] = useState(false);
   const [celebrationPet, setCelebrationPet] = useState<{
     pet: PetCatalogItem;
     claimNumber: number;
@@ -103,6 +104,18 @@ export default function ProfileClient({
     await supabase.auth.signOut();
     router.push("/");
     router.refresh();
+  }
+
+  async function handleCopyDesktopToken() {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token && navigator.clipboard) {
+      await navigator.clipboard.writeText(token);
+      setSyncTokenCopied(true);
+      setTimeout(() => setSyncTokenCopied(false), 3000);
+    }
   }
 
   async function handleEquipPet(petId: string) {
@@ -221,9 +234,20 @@ export default function ProfileClient({
             </div>
           </div>
 
-          <div className="text-right">
-            <div className="text-2xl font-bold text-white">{myPets.length}</div>
-            <div className="text-xs text-slate-400">Unlocked Companions</div>
+          <div className="flex flex-col items-end gap-2">
+            <div className="text-right">
+              <div className="text-2xl font-bold text-white">{myPets.length}</div>
+              <div className="text-xs text-slate-400">Unlocked Companions</div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyDesktopToken}
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/35 text-indigo-200 text-xs font-semibold cursor-pointer transition"
+            >
+              {syncTokenCopied
+                ? "Copied! Paste in Desktop App ✓"
+                : "Copy Desktop Sync Token"}
+            </button>
           </div>
         </div>
 
