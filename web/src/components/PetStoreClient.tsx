@@ -602,7 +602,14 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                         onClick={async (e) => {
                           e.stopPropagation();
                           setPetSize(sz.id);
-                          await controlDesktopPet("set_size", { size: sz.id });
+                          const ok = await controlDesktopPet("set_size", {
+                            size: sz.id,
+                          });
+                          setPurchaseNotice(
+                            ok
+                              ? `Desktop pet resized to ${sz.id.toUpperCase()}!`
+                              : "Desktop pet isn't running or needs a quick restart (Turn Off -> Launch Desktop Pet) to resize live."
+                          );
                         }}
                         className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                           petSize === sz.id
@@ -768,13 +775,7 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                       : selectedPet.preview_image_url
                   }
                   alt={selectedPet.name}
-                  className={`relative object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.8)] transition-all duration-300 ${
-                    petSize === "small"
-                      ? "w-32 h-32"
-                      : petSize === "large"
-                      ? "w-52 h-52"
-                      : "w-44 h-44"
-                  } ${
+                  className={`relative w-44 h-44 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.8)] transition-all duration-300 ${
                     previewMood === "happy"
                       ? "animate-bounce"
                       : previewMood === "focused"
@@ -828,7 +829,12 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                   type="button"
                   onClick={async () => {
                     setPetSize(sz);
-                    await controlDesktopPet("set_size", { size: sz });
+                    const ok = await controlDesktopPet("set_size", { size: sz });
+                    setPurchaseNotice(
+                      ok
+                        ? `Desktop pet resized to ${sz.toUpperCase()}!`
+                        : "Launch (or restart) your Desktop Pet to see live size changes."
+                    );
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize border transition cursor-pointer ${
                     petSize === sz
