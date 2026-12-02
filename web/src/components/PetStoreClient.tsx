@@ -406,34 +406,6 @@ export default function PetStoreClient({
             Pass.
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          {userEmail ? (
-            <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
-              <a
-                href="/profile"
-                className="text-xs text-emerald-300 hover:text-emerald-200 font-medium truncate max-w-[180px]"
-              >
-                {userEmail} · Profile
-              </a>
-              <button
-                onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign out
-              </button>
-            </div>
-          ) : (
-            <a
-              href="/auth"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-medium text-white transition"
-            >
-              <LogIn className="w-4 h-4 text-orange-400" />
-              Sign In / Create Account
-            </a>
-          )}
-        </div>
       </div>
 
       {/* First-100 Launch Promo Banner (hidden once user has claimed or has unlocked pets) */}
