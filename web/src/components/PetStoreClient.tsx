@@ -7,9 +7,11 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Play,
   Sparkles,
   X,
 } from "lucide-react";
+import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
 import {
   FREE_STARTER_IDS,
   RARITY_META,
@@ -66,6 +68,9 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   const [authLoading, setAuthLoading] = useState(false);
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
   const [purchaseNotice, setPurchaseNotice] = useState<string | null>(null);
+  const [selectedPet, setSelectedPet] = useState<PetCatalogItem | null>(null);
+  const [activePetId, setActivePetId] = useState<string>("fox");
+  const [activatingId, setActivatingId] = useState<string | null>(null);
 
   const supabaseConfigured = isSupabaseConfigured();
 
@@ -75,6 +80,9 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
     const json = await res.json();
     if (Array.isArray(json.unlockedPetIds)) {
       setUnlockedIds(new Set(json.unlockedPetIds));
+    }
+    if (typeof json.user?.activePetId === "string" && json.user.activePetId) {
+      setActivePetId(json.user.activePetId);
     }
     setHasVip(Boolean(json.hasActiveVip));
   }, []);
@@ -251,13 +259,40 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
   }
 
   function handleUnlockClick(pet: PetCatalogItem) {
-    if (unlockedIds.has(pet.id) || hasVip) {
-      setPurchaseNotice(
-        `${pet.name} is already unlocked on your account! Open AIDesktopPet.exe to switch to it.`
-      );
+    if (unlockedIds.has(pet.id) || hasVip || pet.is_free) {
+      setSelectedPet(pet);
       return;
     }
     void startCheckout("pet", pet.id, pet.name);
+  }
+
+  async function handleActivatePet(pet: PetCatalogItem) {
+    const supabase = createSupabaseBrowserClient();
+    setActivatingId(pet.id);
+    try {
+      if (supabase && userEmail) {
+        await supabase.auth.updateUser({ data: { active_pet_id: pet.id } });
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.access_token) {
+          await pushAuthToDesktopPet({
+            accessToken: data.session.access_token,
+            email: userEmail,
+            activePetId: pet.id,
+          });
+        }
+      } else {
+        await pushAuthToDesktopPet({
+          accessToken: "",
+          email: null,
+          activePetId: pet.id,
+        });
+      }
+      setActivePetId(pet.id);
+      setPurchaseNotice(`${pet.name} is now your Active Companion! ✨`);
+      setSelectedPet(null);
+    } finally {
+      setActivatingId(null);
+    }
   }
 
   const tabs: { id: RarityFilter; label: string }[] = [
@@ -418,12 +453,24 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
         {filteredPets.map((pet) => {
           const meta = RARITY_META[pet.rarity];
           const isUnlocked = unlockedIds.has(pet.id) || pet.is_free || hasVip;
+          const isActive = activePetId === pet.id;
           const isBusy = checkoutBusyId === pet.id;
 
           return (
             <div
               key={pet.id}
-              className={`rounded-2xl bg-[#11172a]/90 border ${meta.borderClass} p-4 flex flex-col justify-between hover:border-white/25 transition`}
+              role="button"
+              tabIndex={0}
+              onClick={() => setSelectedPet(pet)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedPet(pet);
+                }
+              }}
+              className={`rounded-2xl bg-[#11172a]/90 border ${
+                isActive ? "border-orange-400/70 shadow-lg shadow-orange-500/10" : meta.borderClass
+              } p-4 flex flex-col justify-between hover:border-white/35 hover:-translate-y-0.5 transition cursor-pointer`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
@@ -433,7 +480,13 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                     {meta.label}
                   </span>
                   <span className="text-xs font-semibold text-slate-200">
-                    {pet.is_free ? "FREE" : `₹${pet.price_inr}`}
+                    {isActive ? (
+                      <span className="text-orange-300">● Active</span>
+                    ) : pet.is_free ? (
+                      "FREE"
+                    ) : (
+                      `₹${pet.price_inr}`
+                    )}
                   </span>
                 </div>
 
@@ -471,18 +524,29 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
               </div>
 
               <button
-                onClick={() => handleUnlockClick(pet)}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleUnlockClick(pet);
+                }}
                 disabled={isBusy}
                 className={`mt-4 w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60 ${
-                  isUnlocked
+                  isActive
+                    ? "bg-orange-500/20 text-orange-300 border border-orange-400/40"
+                    : isUnlocked
                     ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20"
                     : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
                 }`}
               >
-                {isUnlocked ? (
+                {isActive ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    {pet.is_free ? "Included Free" : "Unlocked"}
+                    Active Pet ✓
+                  </>
+                ) : isUnlocked ? (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    {pet.is_free ? "View & Activate" : "Unlocked · Activate"}
                   </>
                 ) : (
                   <>
@@ -564,6 +628,108 @@ export default function PetStoreClient({ initialPets }: PetStoreClientProps) {
                 {authMsg}
               </p>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Pet Quick-Activate / Preview Modal */}
+      {selectedPet && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setSelectedPet(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl bg-gradient-to-b from-[#161f38] to-[#0b1021] border border-white/15 p-6 md:p-8 shadow-2xl relative text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedPet(null)}
+              className="absolute right-5 top-5 text-slate-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <span
+              className={`inline-block text-xs font-semibold px-3 py-1 rounded-full border ${
+                RARITY_META[selectedPet.rarity].badgeClass
+              }`}
+            >
+              {RARITY_META[selectedPet.rarity].label} ·{" "}
+              {selectedPet.is_free ? "FREE" : `₹${selectedPet.price_inr}`}
+            </span>
+
+            <div className="relative my-5 flex items-center justify-center">
+              <div
+                className="absolute w-44 h-44 rounded-full blur-3xl opacity-35"
+                style={{ backgroundColor: selectedPet.accent_color }}
+              />
+              {selectedPet.preview_image_url ? (
+                <img
+                  src={selectedPet.preview_image_url}
+                  alt={selectedPet.name}
+                  className="relative w-44 h-44 object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.8)]"
+                />
+              ) : (
+                <Sparkles
+                  className="relative w-24 h-24"
+                  style={{ color: selectedPet.accent_color }}
+                />
+              )}
+            </div>
+
+            <h3 className="text-2xl font-extrabold text-white">
+              {selectedPet.name}
+            </h3>
+            <p className="text-sm text-slate-300 mt-2">{selectedPet.tagline}</p>
+
+            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+              {unlockedIds.has(selectedPet.id) ||
+              selectedPet.is_free ||
+              hasVip ? (
+                <button
+                  type="button"
+                  onClick={() => void handleActivatePet(selectedPet)}
+                  disabled={
+                    activePetId === selectedPet.id ||
+                    activatingId === selectedPet.id
+                  }
+                  className={`px-6 py-3 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                    activePetId === selectedPet.id
+                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 cursor-default"
+                      : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
+                  }`}
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {activePetId === selectedPet.id
+                    ? "Currently Active on Desktop ✓"
+                    : activatingId === selectedPet.id
+                    ? "Activating..."
+                    : "Activate This Pet Now ✨"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const p = selectedPet;
+                    setSelectedPet(null);
+                    void startCheckout("pet", p.id, p.name);
+                  }}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer"
+                >
+                  <Lock className="w-4 h-4" />
+                  Unlock {selectedPet.name} · ₹{selectedPet.price_inr}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setSelectedPet(null)}
+                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-sm font-medium transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
