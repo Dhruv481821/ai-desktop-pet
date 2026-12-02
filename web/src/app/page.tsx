@@ -8,6 +8,7 @@ import {
   Zap,
 } from "lucide-react";
 import FeedbackSection from "@/components/FeedbackSection";
+import NavbarAuth from "@/components/NavbarAuth";
 import PetStoreClient from "@/components/PetStoreClient";
 import { FALLBACK_PET_CATALOG, type PetCatalogItem } from "@/lib/pets";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -35,7 +36,14 @@ async function loadPetCatalog(): Promise<PetCatalogItem[]> {
 }
 
 export default async function HomePage() {
-  const pets = await loadPetCatalog();
+  const supabase = await createSupabaseServerClient();
+  const [pets, authUser] = await Promise.all([
+    loadPetCatalog(),
+    supabase
+      ? supabase.auth.getUser().then((r) => r.data.user ?? null).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const initialEmail = authUser?.email ?? null;
 
   const highlights = [
     {
@@ -132,20 +140,7 @@ export default async function HomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <a
-              href="/profile"
-              className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-medium transition"
-            >
-              Profile
-            </a>
-            <a
-              href="/auth"
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-110 text-slate-950 text-xs font-semibold shadow-lg shadow-orange-500/20 transition"
-            >
-              Sign In
-            </a>
-          </div>
+          <NavbarAuth initialEmail={initialEmail} />
         </div>
       </header>
 
