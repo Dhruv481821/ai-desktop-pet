@@ -83,7 +83,20 @@ export default async function HomePage() {
     {
       step: "Step 1",
       title: "Open Google AI Studio",
-      desc: "Visit aistudio.google.com/apikey and sign in with your free Google account.",
+      desc: (
+        <>
+          Visit{" "}
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-orange-400 hover:text-orange-300 underline font-medium"
+          >
+            aistudio.google.com/apikey
+          </a>{" "}
+          and sign in with your free Google account.
+        </>
+      ),
     },
     {
       step: "Step 2",
