@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CompatibilityWidget from "@/components/CompatibilityWidget";
+import GrowthSections, { PET_ACCESSORIES } from "@/components/GrowthSections";
 import ImageCropModal from "@/components/ImageCropModal";
 import PetPowerControl from "@/components/PetPowerControl";
 import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
@@ -57,6 +58,12 @@ interface ProfileClientProps {
     links?: ProfileLink[];
     bannerTheme?: string;
     bannerMusic?: BannerMusic;
+    focusStreak?: number;
+    lastCheckin?: string;
+    referralCount?: number;
+    referralClaimed?: boolean;
+    referredBy?: string;
+    petAccessory?: string;
   };
   isAdmin: boolean;
   vipActive: boolean;
@@ -109,7 +116,10 @@ export default function ProfileClient({
 }: ProfileClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [unlockedIds] = useState<string[]>(initialUnlocked);
+  const [unlockedIds, setUnlockedIds] = useState<string[]>(initialUnlocked);
+  const [accessory, setAccessory] = useState<string>(
+    user.petAccessory || "none"
+  );
   const [activePetId, setActivePetId] = useState<string>(initialActivePetId);
   const [equipBusyId, setEquipBusyId] = useState<string | null>(null);
   const [idCopied, setIdCopied] = useState(false);
@@ -839,8 +849,13 @@ export default function ProfileClient({
             <div className="text-xs text-slate-400 font-medium">
               Active Companion
             </div>
-            <div className="mt-2 text-lg font-bold text-white truncate">
-              {activePet?.name ?? activePetId}
+            <div className="mt-2 text-lg font-bold text-white truncate flex items-center gap-2">
+              <span>{activePet?.name ?? activePetId}</span>
+              {accessory !== "none" && (
+                <span className="text-base" title="Equipped Accessory">
+                  {PET_ACCESSORIES.find((a) => a.id === accessory)?.emoji ?? ""}
+                </span>
+              )}
             </div>
             <div className="mt-2 text-[11px] text-orange-300">
               Currently running on desktop
@@ -874,7 +889,24 @@ export default function ProfileClient({
         </div>
 
         {/* Vibe & Companion Compatibility Checker */}
-        <CompatibilityWidget />
+        <CompatibilityWidget sourceHandleDefault={username} />
+
+        {/* Streak, Leaderboard, Referral Rewards & Pet Accessories */}
+        <GrowthSections
+          username={username}
+          initialStreak={user.focusStreak ?? 0}
+          initialLastCheckin={user.lastCheckin ?? ""}
+          initialReferralCount={user.referralCount ?? 0}
+          initialReferralClaimed={Boolean(user.referralClaimed)}
+          initialReferredBy={user.referredBy ?? ""}
+          initialAccessory={accessory}
+          vipActive={vipActive}
+          normalPets={allPets.filter((p) => p.rarity === "normal")}
+          onPetUnlocked={(petId) =>
+            setUnlockedIds((prev) => Array.from(new Set([...prev, petId])))
+          }
+          onAccessoryChanged={(acc) => setAccessory(acc)}
+        />
 
         {/* Desktop Companion Power & Auto-Sync Panel */}
         <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">

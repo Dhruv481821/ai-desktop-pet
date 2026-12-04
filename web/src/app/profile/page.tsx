@@ -92,6 +92,19 @@ export default async function ProfilePage() {
                 url?: string;
               })
             : {},
+        focusStreak:
+          typeof meta.focus_streak === "number" ? meta.focus_streak : 0,
+        lastCheckin:
+          typeof meta.focus_last_checkin === "string"
+            ? meta.focus_last_checkin
+            : "",
+        referralCount:
+          typeof meta.referral_count === "number" ? meta.referral_count : 0,
+        referralClaimed: Boolean(meta.referral_reward_claimed),
+        referredBy:
+          typeof meta.referred_by === "string" ? meta.referred_by : "",
+        petAccessory:
+          typeof meta.pet_accessory === "string" ? meta.pet_accessory : "none",
       }}
       isAdmin={isAdmin}
       vipActive={Boolean(vipActive)}

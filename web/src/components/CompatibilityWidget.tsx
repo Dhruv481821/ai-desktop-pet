@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { HeartHandshake, Sparkles } from "lucide-react";
+import { Download, HeartHandshake, Sparkles } from "lucide-react";
 
 interface CompatibilityResult {
   score: number;
@@ -16,13 +16,15 @@ interface CompatibilityResult {
 
 export default function CompatibilityWidget({
   defaultTargetHandle = "",
+  sourceHandleDefault = "",
   showSourceInput = false,
 }: {
   defaultTargetHandle?: string;
+  sourceHandleDefault?: string;
   showSourceInput?: boolean;
 }) {
   const [targetHandle, setTargetHandle] = useState(defaultTargetHandle);
-  const [sourceHandle, setSourceHandle] = useState("");
+  const [sourceHandle, setSourceHandle] = useState(sourceHandleDefault);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompatibilityResult | null>(null);
@@ -53,6 +55,65 @@ export default function CompatibilityWidget({
     }
   }
 
+  function handleDownloadStoryCard() {
+    if (!result) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+    grad.addColorStop(0, "#090d1a");
+    grad.addColorStop(0.5, "#171f3b");
+    grad.addColorStop(1, "#2b1633");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // Glow circle
+    ctx.fillStyle = "rgba(249, 115, 22, 0.22)";
+    ctx.beginPath();
+    ctx.arc(540, 820, 320, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fdba74";
+    ctx.font = "bold 42px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("FOXPET AI · WEEKLY COMPATIBILITY", 540, 260);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 70px sans-serif";
+    ctx.fillText(`@${sourceHandleDefault || "you"}  ×  @${result.targetHandle}`, 540, 420);
+
+    ctx.fillStyle = "#f97316";
+    ctx.font = "bold 240px sans-serif";
+    ctx.fillText(`${result.score}%`, 540, 880);
+
+    ctx.fillStyle = "#f9a8d4";
+    ctx.font = "bold 52px sans-serif";
+    ctx.fillText(result.vibeLabel, 540, 1060);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "38px sans-serif";
+    ctx.fillText(
+      `${result.sharedPetsCount} Shared Companions${
+        result.sameActivePet ? " · Same Active Pet!" : ""
+      }`,
+      540,
+      1180
+    );
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "34px sans-serif";
+    ctx.fillText("Try yours at foxdesk-ai.vercel.app", 540, 1740);
+
+    const url = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `foxpet-compatibility-${result.targetHandle}.png`;
+    a.click();
+  }
+
   return (
     <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -62,11 +123,11 @@ export default function CompatibilityWidget({
           </span>
           <div>
             <h2 className="text-base font-bold text-white">
-              Vibe &amp; Companion Compatibility
+              Weekly Compatibility Challenge
             </h2>
             <p className="text-xs text-slate-400">
-              Enter any friend&apos;s @username (from their Share Profile link) to
-              compare pets &amp; focus vibe!
+              Enter any friend&apos;s @username to compare pets &amp; download a
+              Story Card!
             </p>
           </div>
         </div>
@@ -124,13 +185,18 @@ export default function CompatibilityWidget({
             </div>
             <div className="text-xs text-slate-400 mt-1 flex flex-wrap gap-x-3 gap-y-1">
               <span>{result.sharedPetsCount} shared companions</span>
-              {result.sharedApps.length > 0 && (
-                <span>· Shared apps: {result.sharedApps.join(", ")}</span>
-              )}
               {result.sameActivePet && (
                 <span className="text-emerald-300">· Same active pet!</span>
               )}
             </div>
+            <button
+              type="button"
+              onClick={handleDownloadStoryCard}
+              className="mt-3 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-pink-300" />
+              Download Story Card 📸
+            </button>
           </div>
 
           <div className="shrink-0 text-center px-4 py-2 rounded-2xl bg-pink-500/15 border border-pink-400/30">
