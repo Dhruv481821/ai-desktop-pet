@@ -401,38 +401,11 @@ export default function ProfileClient({
           </div>
         </div>
 
-        {/* Clean Instagram-style Profile Card with Custom Banner & Music */}
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 overflow-hidden shadow-xl">
-          {/* Profile Banner + Music Vibe */}
-          <div
-            className={`h-28 sm:h-32 w-full bg-gradient-to-r ${bannerCls} border-b border-white/10 px-6 py-4 flex items-end justify-end`}
-          >
-            {musicTitle && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs text-white">
-                <Music className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="font-medium truncate max-w-[180px]">
-                  {musicTitle}
-                  {musicArtist ? ` · ${musicArtist}` : ""}
-                </span>
-                {musicUrl && /^https?:\/\//i.test(musicUrl) && (
-                  <a
-                    href={musicUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-300 hover:text-emerald-200"
-                    title="Open track"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row items-start gap-6 sm:gap-10">
-              {/* LEFT: Circular Profile Photo */}
-              <div className="relative shrink-0 -mt-14 sm:-mt-16">
+        {/* Clean Instagram-style Profile Card */}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-8 shadow-xl">
+          <div className="flex flex-col sm:flex-row items-start gap-6 sm:gap-10">
+            {/* LEFT: Circular Profile Photo */}
+            <div className="relative shrink-0">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -469,21 +442,12 @@ export default function ProfileClient({
                 </button>
               </div>
 
-              {/* RIGHT: @username, Pronouns/Gender, Stats, Name, Bio, Links */}
+              {/* RIGHT: Name on top, Companions, @username underneath companions, Bio, Links */}
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={handleCopyId}
-                    className="text-lg sm:text-xl font-bold font-mono text-white hover:text-orange-300 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    @{username}
-                    {idCopied ? (
-                      <Check className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5 text-slate-400" />
-                    )}
-                  </button>
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-white">
+                    {displayName}
+                  </h1>
                   {pronouns && (
                     <span className="text-xs text-slate-400 font-medium">
                       {pronouns}
@@ -502,7 +466,7 @@ export default function ProfileClient({
                   )}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-6 text-sm">
+                <div className="mt-2.5 flex flex-wrap items-center gap-6 text-sm">
                   <div>
                     <span className="font-bold text-white">{myPets.length}</span>{" "}
                     <span className="text-slate-400">companions</span>
@@ -515,14 +479,26 @@ export default function ProfileClient({
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-1.5">
-                  <div className="text-sm font-bold text-white">
-                    {displayName}
-                  </div>
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyId}
+                    className="text-xs sm:text-sm font-semibold font-mono text-orange-300 hover:text-orange-200 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    @{username}
+                    {idCopied ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3 h-3 text-slate-400" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="mt-2.5 space-y-1.5">
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
                     {bio || (
                       <span className="text-slate-500 italic">
-                        No bio yet — click Edit Profile to add your bio, links &amp; music banner.
+                        No bio yet — click Edit Profile to add your bio &amp; links.
                       </span>
                     )}
                   </p>
@@ -743,75 +719,7 @@ export default function ProfileClient({
                   ))}
                 </div>
 
-                {/* Banner Theme & Banner Music */}
-                <div className="rounded-2xl bg-[#090d1a] border border-white/10 p-4 space-y-3">
-                  <div className="text-xs font-semibold text-white">
-                    Banner &amp; Music Vibe
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(BANNER_THEMES).map(([key, meta]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setBannerTheme(key)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition ${
-                          bannerTheme === key
-                            ? "border-orange-400 bg-orange-500/15 text-orange-200"
-                            : "border-white/10 bg-white/5 text-slate-300"
-                        }`}
-                      >
-                        {meta.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
-                      type="text"
-                      value={musicTitle}
-                      onChange={(e) => setMusicTitle(e.target.value)}
-                      placeholder="Banner song title (optional)"
-                      maxLength={60}
-                      className="px-3 py-2 rounded-xl bg-[#11172a] border border-white/15 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      value={musicArtist}
-                      onChange={(e) => setMusicArtist(e.target.value)}
-                      placeholder="Artist"
-                      maxLength={50}
-                      className="px-3 py-2 rounded-xl bg-[#11172a] border border-white/15 text-xs text-white"
-                    />
-                    <input
-                      type="url"
-                      value={musicUrl}
-                      onChange={(e) => setMusicUrl(e.target.value)}
-                      placeholder="Music link (https://...)"
-                      className="px-3 py-2 rounded-xl bg-[#11172a] border border-white/15 text-xs text-white"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <Camera className="w-3.5 h-3.5 text-orange-400" />
-                      Change &amp; Crop Photo
-                    </button>
-                    {avatarUrl && (
-                      <button
-                        type="button"
-                        onClick={() => void handleRemoveAvatar()}
-                        className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-medium text-rose-200 cursor-pointer"
-                      >
-                        Remove Photo
-                      </button>
-                    )}
-                  </div>
-
+                <div className="flex justify-end pt-1">
                   <button
                     type="submit"
                     disabled={savingProfile}
@@ -823,7 +731,6 @@ export default function ProfileClient({
                 </div>
               </form>
             )}
-          </div>
         </div>
 
         {/* 3 Clean KPI Cards */}
@@ -849,13 +756,8 @@ export default function ProfileClient({
             <div className="text-xs text-slate-400 font-medium">
               Active Companion
             </div>
-            <div className="mt-2 text-lg font-bold text-white truncate flex items-center gap-2">
+            <div className="mt-2 text-lg font-bold text-white truncate">
               <span>{activePet?.name ?? activePetId}</span>
-              {accessory !== "none" && (
-                <span className="text-base" title="Equipped Accessory">
-                  {PET_ACCESSORIES.find((a) => a.id === accessory)?.emoji ?? ""}
-                </span>
-              )}
             </div>
             <div className="mt-2 text-[11px] text-orange-300">
               Currently running on desktop

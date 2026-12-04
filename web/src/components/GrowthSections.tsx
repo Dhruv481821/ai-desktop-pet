@@ -358,50 +358,6 @@ export default function GrowthSections({
         )}
       </div>
 
-      {/* 3. Custom Pet Accessories */}
-      <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-orange-400" />
-              Pet Accessories
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Style your active companion with hats, glasses, or headphones.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-slate-400">
-            <Glasses className="w-4 h-4" />
-            <Headphones className="w-4 h-4" />
-            <Crown className="w-4 h-4 text-amber-400" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          {PET_ACCESSORIES.map((acc) => {
-            const active = accessory === acc.id;
-            return (
-              <button
-                key={acc.id}
-                type="button"
-                disabled={accBusy}
-                onClick={() => void handleEquipAccessory(acc.id, acc.vipOnly)}
-                className={`p-3 rounded-2xl border text-center transition cursor-pointer ${
-                  active
-                    ? "bg-orange-500/20 border-orange-400 text-white"
-                    : "bg-[#0d1326] border-white/10 text-slate-300 hover:border-white/25"
-                }`}
-              >
-                <div className="text-2xl">{acc.emoji}</div>
-                <div className="text-xs font-semibold mt-1">{acc.label}</div>
-                <div className="text-[10px] text-slate-400 mt-0.5">
-                  {acc.vipOnly ? (vipActive ? "VIP ✓" : "VIP") : "Free"}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 }

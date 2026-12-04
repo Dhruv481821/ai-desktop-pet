@@ -135,34 +135,9 @@ export default async function PublicProfilePage({
           <span className="text-xs text-slate-400">Public Companion Profile</span>
         </div>
 
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 overflow-hidden shadow-2xl">
-          <div
-            className={`h-28 w-full bg-gradient-to-r ${BANNER_CLASSES[bannerTheme]} border-b border-white/10 px-6 py-4 flex items-end justify-end`}
-          >
-            {bannerMusic.title && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs text-white">
-                <Music className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>
-                  {bannerMusic.title}
-                  {bannerMusic.artist ? ` · ${bannerMusic.artist}` : ""}
-                </span>
-                {bannerMusic.url && /^https?:\/\//i.test(bannerMusic.url) && (
-                  <a
-                    href={bannerMusic.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-300"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="p-6 sm:p-8 space-y-6">
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-8 space-y-6 shadow-2xl">
             <div className="flex flex-col sm:flex-row sm:items-start gap-5">
-              <div className="w-24 h-24 rounded-full p-[3px] bg-gradient-to-tr from-orange-500 to-indigo-500 shrink-0 -mt-14 shadow-xl">
+              <div className="w-24 h-24 rounded-full p-[3px] bg-gradient-to-tr from-orange-500 to-indigo-500 shrink-0 shadow-xl">
                 <div className="w-full h-full rounded-full bg-[#090d1a] flex items-center justify-center overflow-hidden">
                   {avatarUrl ? (
                     <img
@@ -273,7 +248,6 @@ export default async function PublicProfilePage({
                 ))}
               </div>
             </div>
-          </div>
         </div>
 
         <CompatibilityWidget defaultTargetHandle={targetHandle} showSourceInput />
