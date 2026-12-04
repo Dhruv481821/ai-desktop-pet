@@ -8,10 +8,11 @@ import {
   Gift,
   Glasses,
   Headphones,
+  MessageCircle,
+  Share2,
   Crown,
   Sparkles,
   Trophy,
-  Users,
 } from "lucide-react";
 import type { PetCatalogItem } from "@/lib/pets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -101,8 +102,12 @@ export default function GrowthSections({
     }
   }
 
+  function getInviteUrl() {
+    return `${window.location.origin}/auth?ref=${encodeURIComponent(username)}`;
+  }
+
   async function handleCopyInvite() {
-    const url = `${window.location.origin}/auth?ref=${encodeURIComponent(username)}`;
+    const url = getInviteUrl();
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(url);
       setRefCopied(true);
@@ -110,28 +115,26 @@ export default function GrowthSections({
     }
   }
 
-  async function handleApplyReferral(e: React.FormEvent) {
-    e.preventDefault();
-    if (!friendCode.trim()) return;
-    setRefBusy(true);
-    setRefNotice(null);
-    try {
-      const res = await fetch("/api/profile/referral", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "apply", referrerHandle: friendCode }),
-      });
-      const json = await res.json();
-      if (res.ok && json.ok) {
-        setReferredBy(json.referredBy);
-        setFriendCode("");
-        setRefNotice(`Referred by @${json.referredBy} applied ✓`);
-      } else {
-        setRefNotice(json.error || "Could not apply referral.");
+  async function handleShareInvite() {
+    const url = getInviteUrl();
+    const shareText = `Join me on FoxPet AI — get a floating 3D AI study & focus companion! Sign up with my invite link: ${url}`;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "FoxPet AI Invite",
+          text: shareText,
+          url,
+        });
+        return;
+      } catch {
+        // user cancelled or unsupported; fallback to WhatsApp
       }
-    } finally {
-      setRefBusy(false);
     }
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   }
 
   async function handleClaimReward() {
@@ -261,29 +264,40 @@ export default function GrowthSections({
           <div>
             <div className="inline-flex items-center gap-1.5 text-emerald-300 text-xs font-bold uppercase tracking-wider">
               <Gift className="w-4 h-4" />
-              Referral Reward · {Math.min(3, referralCount)}/3 Friends Invited
+              Referral Reward · {Math.min(3, referralCount)}/3 New Friends Joined
             </div>
             <h3 className="text-lg font-bold text-white mt-1">
               Invite 3 Friends → Unlock 1 Normal Pet FREE
             </h3>
             <p className="text-xs text-slate-300 mt-0.5">
-              Share your `@handle` or invite link. When 3 friends enter your
-              handle, pick any Normal pet free!
+              Share your invite link on WhatsApp or anywhere. When 3 brand-new
+              users sign up from your link, you unlock 1 Normal pet free!
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleCopyInvite()}
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            {refCopied ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
-            ) : (
-              <Copy className="w-3.5 h-3.5 text-orange-400" />
-            )}
-            {refCopied ? "Invite Link Copied ✓" : "Copy Invite Link"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleShareInvite()}
+              className="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share / Invite
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyInvite()}
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {refCopied ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-orange-400" />
+              )}
+              {refCopied ? "Copied ✓" : "Copy Link"}
+            </button>
+          </div>
         </div>
 
         {/* Progress Bar */}
@@ -295,33 +309,11 @@ export default function GrowthSections({
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {!referredBy ? (
-            <form
-              onSubmit={handleApplyReferral}
-              className="flex flex-wrap items-center gap-2"
-            >
-              <Users className="w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={friendCode}
-                onChange={(e) => setFriendCode(e.target.value)}
-                placeholder="Invited by? Enter friend's @username"
-                className="px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white min-w-[220px]"
-              />
-              <button
-                type="submit"
-                disabled={refBusy}
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer"
-              >
-                Apply
-              </button>
-            </form>
-          ) : (
-            <span className="text-xs text-slate-300">
-              Invited by <strong className="text-white">@{referredBy}</strong>{" "}
-              ✓
-            </span>
-          )}
+          <span className="text-xs text-slate-400 inline-flex items-center gap-1.5">
+            <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+            Counts +1 only when a new user signs up via your link (existing users
+            excluded).
+          </span>
 
           {referralCount >= 3 && !referralClaimed && normalPets.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">

@@ -55,6 +55,36 @@ export default function PwaManager() {
       setNotifPerm("unsupported");
     }
 
+    // Capture ?ref=handle invite links and auto-attribute on first signup/login
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get("ref")?.trim().replace(/^@+/, "").toLowerCase();
+    if (refParam) {
+      try {
+        localStorage.setItem("foxpet_ref", refParam);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    try {
+      const pendingRef = localStorage.getItem("foxpet_ref");
+      if (pendingRef) {
+        fetch("/api/profile/referral", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "apply", referrerHandle: pendingRef }),
+        })
+          .then((res) => {
+            // Clear pendingRef once processed (whether credited or rejected as existing user)
+            if (res.status !== 401) {
+              localStorage.removeItem("foxpet_ref");
+            }
+          })
+          .catch(() => null);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);

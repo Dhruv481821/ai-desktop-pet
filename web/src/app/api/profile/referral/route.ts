@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { FALLBACK_PET_CATALOG } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { findUserByHandleFresh, invalidateUserCache } from "@/lib/userIndexCache";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const supabase = await createSupabaseServerClient();
@@ -79,6 +82,19 @@ export async function POST(req: Request) {
     });
   }
 
+  // Only brand-new users (signed up within the last 15 minutes) can count as a referral
+  const createdMs = user.created_at ? new Date(user.created_at).getTime() : 0;
+  const accountAgeMs = createdMs ? Date.now() - createdMs : Number.MAX_SAFE_INTEGER;
+  if (accountAgeMs > 15 * 60 * 1000) {
+    return NextResponse.json(
+      {
+        error:
+          "Existing users do not count toward referral invites. Only new users signing up via your invite link count!",
+      },
+      { status: 400 }
+    );
+  }
+
   // Apply referral code from a friend
   if (typeof meta.referred_by === "string" && meta.referred_by) {
     return NextResponse.json(
@@ -93,7 +109,7 @@ export async function POST(req: Request) {
     .toLowerCase();
   if (!targetHandle) {
     return NextResponse.json(
-      { error: "Enter a friend's @username." },
+      { error: "Invalid invite link." },
       { status: 400 }
     );
   }
@@ -107,18 +123,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const { data: usersRes } = await admin.auth.admin.listUsers({
-    page: 1,
-    perPage: 200,
-  });
-  const referrer = (usersRes?.users ?? []).find(
-    (u) =>
-      u.id !== user.id &&
-      typeof u.user_metadata?.username === "string" &&
-      u.user_metadata.username.trim().toLowerCase() === targetHandle
-  );
-
-  if (!referrer) {
+  const referrer = await findUserByHandleFresh(admin, targetHandle);
+  if (!referrer || referrer.id === user.id) {
     return NextResponse.json(
       { error: `No user found with @${targetHandle}.` },
       { status: 404 }
@@ -138,6 +144,7 @@ export async function POST(req: Request) {
       user_metadata: { ...meta, referred_by: targetHandle },
     }),
   ]);
+  invalidateUserCache();
   await supabase.auth.refreshSession().catch(() => null);
 
   return NextResponse.json({
