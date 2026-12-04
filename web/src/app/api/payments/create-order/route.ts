@@ -11,7 +11,12 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 interface CreateOrderBody {
-  itemType?: "pet" | "vip_monthly" | "vip_yearly";
+  itemType?:
+    | "pet"
+    | "vip_monthly"
+    | "vip_yearly"
+    | "special_vip_monthly"
+    | "special_vip_yearly";
   petId?: string;
 }
 
@@ -53,7 +58,9 @@ export async function POST(request: Request) {
   if (
     itemType !== "pet" &&
     itemType !== "vip_monthly" &&
-    itemType !== "vip_yearly"
+    itemType !== "vip_yearly" &&
+    itemType !== "special_vip_monthly" &&
+    itemType !== "special_vip_yearly"
   ) {
     return NextResponse.json(
       { error: "Invalid itemType." },

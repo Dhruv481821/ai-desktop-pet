@@ -7,6 +7,7 @@ const VALID_RARITIES = new Set<PetRarity>([
   "normal",
   "rare",
   "super_rare",
+  "special",
 ]);
 
 export async function GET(request: Request) {

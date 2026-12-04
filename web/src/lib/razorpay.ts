@@ -13,6 +13,18 @@ export const VIP_PLANS = {
     amountInr: 499,
     durationDays: 365,
   },
+  special_vip_monthly: {
+    id: "special_vip_monthly" as const,
+    name: "Special VIP Pass (Monthly)",
+    amountInr: 299,
+    durationDays: 30,
+  },
+  special_vip_yearly: {
+    id: "special_vip_yearly" as const,
+    name: "Special VIP Pass (Yearly)",
+    amountInr: 499,
+    durationDays: 365,
+  },
 };
 
 export function isRazorpayConfigured(): boolean {

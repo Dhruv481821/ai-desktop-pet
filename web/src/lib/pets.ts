@@ -1,4 +1,4 @@
-export type PetRarity = "free" | "normal" | "rare" | "super_rare";
+export type PetRarity = "free" | "normal" | "rare" | "super_rare" | "special";
 
 export interface PetCatalogItem {
   id: string;
@@ -42,6 +42,13 @@ export const RARITY_META: Record<
     badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/40",
     borderClass: "border-amber-400/40",
     description: "Mythic collector pets with special aura (₹400+)",
+  },
+  special: {
+    label: "Special ✨",
+    badgeClass:
+      "bg-gradient-to-r from-rose-500/25 to-amber-500/25 text-rose-200 border-rose-400/50",
+    borderClass: "border-rose-400/50 shadow-lg shadow-rose-500/10",
+    description: "Special-Grade Sovereign Companions (Special VIP ₹299/mo · ₹499/yr)",
   },
 };
 
@@ -587,5 +594,77 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     accent_color: "#bae6fd",
     preview_image_url: "/assets/pets/seal-pup.png",
     sort_order: 42,
+  },
+  {
+    id: "celestial-dragon",
+    name: "Celestial Dragon Emperor",
+    tagline: "Special-Grade crimson-gold sky sovereign with radiant starfire aura.",
+    rarity: "special",
+    price_inr: 299,
+    price_usd_cents: 599,
+    is_free: false,
+    accent_color: "#f43f5e",
+    preview_image_url: null,
+    sort_order: 101,
+  },
+  {
+    id: "astral-kitsune",
+    name: "Astral Sovereign Kitsune",
+    tagline: "Special-Grade nine-tailed astral spirit weaving cosmic aurora ribbons.",
+    rarity: "special",
+    price_inr: 299,
+    price_usd_cents: 599,
+    is_free: false,
+    accent_color: "#e879f9",
+    preview_image_url: null,
+    sort_order: 102,
+  },
+  {
+    id: "solar-seraph-owl",
+    name: "Solar Seraph Owl",
+    tagline: "Special-Grade golden-winged wisdom guardian from the sun citadel.",
+    rarity: "special",
+    price_inr: 299,
+    price_usd_cents: 599,
+    is_free: false,
+    accent_color: "#fbbf24",
+    preview_image_url: null,
+    sort_order: 103,
+  },
+  {
+    id: "void-eclipse-wolf",
+    name: "Void Eclipse Wolf",
+    tagline: "Special-Grade obsidian & violet eclipse wolf with glowing rune fangs.",
+    rarity: "special",
+    price_inr: 299,
+    price_usd_cents: 599,
+    is_free: false,
+    accent_color: "#a855f7",
+    preview_image_url: null,
+    sort_order: 104,
+  },
+  {
+    id: "imperial-jade-kirin",
+    name: "Imperial Jade Kirin",
+    tagline: "Special-Grade sacred emerald kirin bringing unstoppable focus luck.",
+    rarity: "special",
+    price_inr: 299,
+    price_usd_cents: 599,
+    is_free: false,
+    accent_color: "#10b981",
+    preview_image_url: null,
+    sort_order: 105,
+  },
+  {
+    id: "cosmic-chrono-fox",
+    name: "Cosmic Chrono Fox",
+    tagline: "Special-Grade time-bending starlight fox with floating celestial rings.",
+    rarity: "special",
+    price_inr: 299,
+    price_usd_cents: 599,
+    is_free: false,
+    accent_color: "#38bdf8",
+    preview_image_url: null,
+    sort_order: 106,
   },
 ];

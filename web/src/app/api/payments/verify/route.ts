@@ -91,7 +91,9 @@ export async function POST(request: Request) {
     );
   } else if (
     orderRow.item_type === "vip_monthly" ||
-    orderRow.item_type === "vip_yearly"
+    orderRow.item_type === "vip_yearly" ||
+    orderRow.item_type === "special_vip_monthly" ||
+    orderRow.item_type === "special_vip_yearly"
   ) {
     const planKey = orderRow.item_type as keyof typeof VIP_PLANS;
     const plan = VIP_PLANS[planKey];

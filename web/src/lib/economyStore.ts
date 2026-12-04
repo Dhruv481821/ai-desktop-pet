@@ -46,6 +46,7 @@ export function computeMood(level: number, sessionsToday: boolean): PetMood {
 
 export function getPetCoinPrice(priceInr: number, rarity: string): number {
   if (priceInr <= 0) return 0;
+  if (rarity === "special") return priceInr * 10;
   if (rarity === "super_rare") return priceInr * 8;
   if (rarity === "rare") return priceInr * 6;
   return priceInr * 5;

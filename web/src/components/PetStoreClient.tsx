@@ -39,7 +39,7 @@ interface PetStoreClientProps {
   initialPromoRemaining?: number;
 }
 
-type RarityFilter = "collection" | "normal" | "rare" | "super_rare";
+type RarityFilter = "collection" | "normal" | "rare" | "super_rare" | "special";
 
 interface RazorpayResponse {
   razorpay_order_id: string;
@@ -344,7 +344,12 @@ export default function PetStoreClient({
   }
 
   async function startCheckout(
-    itemType: "pet" | "vip_monthly" | "vip_yearly",
+    itemType:
+      | "pet"
+      | "vip_monthly"
+      | "vip_yearly"
+      | "special_vip_monthly"
+      | "special_vip_yearly",
     petId?: string,
     label?: string
   ) {
@@ -473,6 +478,7 @@ export default function PetStoreClient({
     { id: "normal", label: "Normal" },
     { id: "rare", label: "Rare" },
     { id: "super_rare", label: "Super Rare" },
+    { id: "special", label: "Special ✨" },
   ];
 
   return (
@@ -558,6 +564,63 @@ export default function PetStoreClient({
                 {checkoutBusyId === "vip_yearly"
                   ? "Opening..."
                   : "VIP Yearly · ₹499/yr"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Special VIP Pass Banner (₹299/mo · ₹499/yr) */}
+      <div className="mb-6 rounded-2xl bg-gradient-to-r from-rose-500/15 via-fuchsia-500/10 to-amber-500/15 border border-rose-400/35 p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-rose-300 text-xs font-semibold uppercase tracking-wider">
+            <Sparkles className="w-4 h-4" />
+            Special-Grade VIP Pass
+          </div>
+          <h3 className="text-lg font-bold text-white mt-0.5">
+            Unlock All Special-Grade Sovereign Characters ✨
+          </h3>
+          <p className="text-xs text-slate-300 mt-1">
+            Includes Celestial Dragon Emperor, Astral Sovereign Kitsune, Solar Seraph Owl, Void Eclipse Wolf &amp; more.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          {hasVip ? (
+            <span className="px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" />
+              Special VIP Active
+            </span>
+          ) : (
+            <>
+              <button
+                onClick={() =>
+                  void startCheckout(
+                    "special_vip_monthly",
+                    undefined,
+                    "Special VIP Monthly"
+                  )
+                }
+                disabled={checkoutBusyId === "special_vip_monthly"}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:brightness-110 text-slate-950 font-bold text-xs transition cursor-pointer disabled:opacity-60"
+              >
+                {checkoutBusyId === "special_vip_monthly"
+                  ? "Opening..."
+                  : "Special VIP Monthly · ₹299/mo"}
+              </button>
+              <button
+                onClick={() =>
+                  void startCheckout(
+                    "special_vip_yearly",
+                    undefined,
+                    "Special VIP Yearly"
+                  )
+                }
+                disabled={checkoutBusyId === "special_vip_yearly"}
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-rose-400/35 text-white font-semibold text-xs transition cursor-pointer disabled:opacity-60"
+              >
+                {checkoutBusyId === "special_vip_yearly"
+                  ? "Opening..."
+                  : "Special VIP Yearly · ₹499/yr"}
               </button>
             </>
           )}
@@ -745,11 +808,13 @@ export default function PetStoreClient({
                   {claimingPetId === pet.id
                     ? "Unlocking..."
                     : `🪙 Unlock · ${
-                        pet.rarity === "super_rare"
-                          ? pet.price_inr * 8
-                          : pet.rarity === "rare"
-                            ? pet.price_inr * 6
-                            : pet.price_inr * 5
+                        pet.rarity === "special"
+                          ? pet.price_inr * 10
+                          : pet.rarity === "super_rare"
+                            ? pet.price_inr * 8
+                            : pet.rarity === "rare"
+                              ? pet.price_inr * 6
+                              : pet.price_inr * 5
                       } FoxCoins`}
                 </button>
               )}
