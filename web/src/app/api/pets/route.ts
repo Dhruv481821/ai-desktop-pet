@@ -35,13 +35,20 @@ export async function GET(request: Request) {
       const enriched = data.map((item) => ({
         ...item,
         preview_image_url:
-          item.preview_image_url ?? fallbackImgMap.get(item.id) ?? null,
+          fallbackImgMap.get(item.id) || item.preview_image_url || null,
       }));
       const dbIds = new Set(enriched.map((p) => p.id));
       const extra = FALLBACK_PET_CATALOG.filter(
         (p) => !dbIds.has(p.id) && (!rarityParam || p.rarity === rarityParam)
       );
-      return NextResponse.json({ source: "supabase", pets: [...enriched, ...extra] });
+      return NextResponse.json(
+        { source: "supabase", pets: [...enriched, ...extra] },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+          },
+        }
+      );
     }
   }
 
@@ -50,5 +57,12 @@ export async function GET(request: Request) {
       ? FALLBACK_PET_CATALOG.filter((pet) => pet.rarity === rarityParam)
       : FALLBACK_PET_CATALOG;
 
-  return NextResponse.json({ source: "fallback", pets });
+  return NextResponse.json(
+    { source: "fallback", pets },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
+  );
 }

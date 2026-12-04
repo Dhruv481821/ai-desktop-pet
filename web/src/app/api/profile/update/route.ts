@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getUserIndex, invalidateUserCache } from "@/lib/userIndexCache";
 
 function sanitizeHandle(raw: string): string {
   const clean = raw
@@ -133,33 +134,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // Enforce universal uniqueness for @username
-    let page = 1;
-    while (page <= 10) {
-      const { data: listRes, error: listErr } =
-        await admin.auth.admin.listUsers({ page, perPage: 200 });
-      if (listErr || !listRes?.users?.length) break;
-
-      const conflict = listRes.users.find((other) => {
-        if (other.id === user.id) return false;
-        const otherHandle =
-          typeof other.user_metadata?.username === "string"
-            ? other.user_metadata.username.trim().toLowerCase()
-            : "";
-        return Boolean(otherHandle && otherHandle === finalUsername);
-      });
-
-      if (conflict) {
-        return NextResponse.json(
-          {
-            error: `Username @${finalUsername} is already taken. Please choose another.`,
-          },
-          { status: 409 }
-        );
-      }
-
-      if (listRes.users.length < 200) break;
-      page += 1;
+    // Enforce universal uniqueness for @username using cached index
+    const userIndex = await getUserIndex(admin);
+    const conflict = userIndex.byHandle.get(finalUsername);
+    if (conflict && conflict.id !== user.id) {
+      return NextResponse.json(
+        {
+          error: `Username @${finalUsername} is already taken. Please choose another.`,
+        },
+        { status: 409 }
+      );
     }
 
     const prevMeta = { ...(user.user_metadata ?? {}) };
@@ -195,6 +179,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: updateErr.message }, { status: 400 });
     }
 
+    invalidateUserCache();
     await supabase.auth.refreshSession();
 
     return NextResponse.json({

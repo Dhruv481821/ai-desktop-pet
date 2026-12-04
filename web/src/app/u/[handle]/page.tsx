@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CompatibilityWidget from "@/components/CompatibilityWidget";
+import PublicProfileActions from "@/components/PublicProfileActions";
+import { getFollowData } from "@/lib/socialStore";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getUserIndex } from "@/lib/userIndexCache";
 import {
   ArrowLeft,
   ExternalLink,
@@ -50,35 +54,41 @@ export default async function PublicProfilePage({
     notFound();
   }
 
-  const { data: usersRes } = await admin.auth.admin.listUsers({
-    page: 1,
-    perPage: 200,
-  });
-
-  const matchedUser = (usersRes?.users ?? []).find((u) => {
-    const metaHandle =
-      typeof u.user_metadata?.username === "string"
-        ? sanitizeHandle(u.user_metadata.username)
-        : "";
-    return metaHandle === targetHandle;
-  });
+  const supabase = await createSupabaseServerClient();
+  const [viewerRes, userIndex] = await Promise.all([
+    supabase
+      ? supabase.auth.getUser()
+      : Promise.resolve({ data: { user: null } }),
+    getUserIndex(admin),
+  ]);
+  const viewerUser = viewerRes.data.user ?? null;
+  const matchedUser = userIndex.byHandle.get(targetHandle);
 
   if (!matchedUser) {
     notFound();
   }
 
-  const [{ data: unlockedRows }, { data: catalogRows }] = await Promise.all([
-    admin
-      .from("user_unlocked_pets")
-      .select("pet_id")
-      .eq("user_id", matchedUser.id),
-    admin
-      .from("pet_catalog")
-      .select(
-        "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sort_order"
-      )
-      .eq("is_active", true),
-  ]);
+  const [{ data: unlockedRows }, { data: catalogRows }, viewerFollowData] =
+    await Promise.all([
+      admin
+        .from("user_unlocked_pets")
+        .select("pet_id")
+        .eq("user_id", matchedUser.id),
+      admin
+        .from("pet_catalog")
+        .select(
+          "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sort_order"
+        )
+        .eq("is_active", true),
+      viewerUser ? getFollowData(viewerUser.id) : Promise.resolve(null),
+    ]);
+
+  const initialIsFollowing = Boolean(
+    viewerFollowData?.following.includes(matchedUser.id)
+  );
+  const initialIsFollower = Boolean(
+    viewerFollowData?.followers.includes(matchedUser.id)
+  );
 
   const unlockedSet = new Set<string>(FREE_STARTER_IDS);
   for (const r of unlockedRows ?? []) {
@@ -173,6 +183,15 @@ export default async function PublicProfilePage({
                 </div>
                 <div className="text-xs font-mono font-semibold text-orange-300 mt-0.5">
                   @{targetHandle}
+                </div>
+                <div className="mt-3">
+                  <PublicProfileActions
+                    targetHandle={targetHandle}
+                    initialIsFollowing={initialIsFollowing}
+                    initialIsFollower={initialIsFollower}
+                    isOwnProfile={viewerUser?.id === matchedUser.id}
+                    isSignedIn={Boolean(viewerUser)}
+                  />
                 </div>
                 {bio && (
                   <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-2xl">

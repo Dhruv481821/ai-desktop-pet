@@ -6,6 +6,7 @@ import {
 } from "@/lib/socialStore";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getUserIndex } from "@/lib/userIndexCache";
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
@@ -21,12 +22,12 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [followData, usersRes] = await Promise.all([
+  const [followData, userIndex] = await Promise.all([
     getFollowData(user.id),
-    admin.auth.admin.listUsers({ page: 1, perPage: 200 }),
+    getUserIndex(admin),
   ]);
 
-  const byId = new Map((usersRes.data?.users ?? []).map((u) => [u.id, u]));
+  const byId = userIndex.byId;
   const followerSet = new Set(followData.followers);
 
   const toPublicUser = (id: string) => {
@@ -81,16 +82,8 @@ export async function POST(req: Request) {
   const targetHandle = sanitizeHandle(body.targetHandle ?? "");
   const action = body.action === "unfollow" ? "unfollow" : "follow";
 
-  const { data: usersRes } = await admin.auth.admin.listUsers({
-    page: 1,
-    perPage: 200,
-  });
-
-  const targetUser = (usersRes?.users ?? []).find(
-    (u) =>
-      typeof u.user_metadata?.username === "string" &&
-      sanitizeHandle(u.user_metadata.username) === targetHandle
-  );
+  const userIndex = await getUserIndex(admin);
+  const targetUser = userIndex.byHandle.get(targetHandle);
 
   if (!targetUser) {
     return NextResponse.json(

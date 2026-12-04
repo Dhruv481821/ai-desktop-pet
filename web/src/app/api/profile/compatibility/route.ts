@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { FALLBACK_PET_CATALOG, FREE_STARTER_IDS } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getUserIndex } from "@/lib/userIndexCache";
 
 function sanitizeHandle(raw: string): string {
   const clean = (raw || "foxpetuser")
@@ -47,23 +48,11 @@ export async function GET(req: Request) {
       meUser = data.user ?? null;
     }
 
-    const { data: usersRes } = await admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 200,
-    });
-    const allUsers = usersRes?.users ?? [];
-
-    const findByHandle = (handle: string) =>
-      allUsers.find((u) => {
-        const metaHandle =
-          typeof u.user_metadata?.username === "string"
-            ? sanitizeHandle(u.user_metadata.username)
-            : "";
-        return metaHandle === handle;
-      });
-
-    const targetUser = findByHandle(targetParam);
-    const sourceUser = sourceParam ? findByHandle(sourceParam) : meUser;
+    const userIndex = await getUserIndex(admin);
+    const targetUser = userIndex.byHandle.get(targetParam);
+    const sourceUser = sourceParam
+      ? userIndex.byHandle.get(sourceParam)
+      : meUser;
 
     if (!targetUser) {
       return NextResponse.json(

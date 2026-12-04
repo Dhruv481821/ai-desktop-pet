@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import FeedbackSection from "@/components/FeedbackSection";
 import NavbarAuth from "@/components/NavbarAuth";
+import NavbarMessages from "@/components/NavbarMessages";
+import NavbarSearch from "@/components/NavbarSearch";
 import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
 import {
@@ -19,7 +21,13 @@ import {
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+let cachedCatalog: { data: PetCatalogItem[]; expiresAt: number } | null = null;
+let cachedPromoCount: { count: number; expiresAt: number } | null = null;
+
 async function loadPetCatalog(): Promise<PetCatalogItem[]> {
+  if (cachedCatalog && Date.now() < cachedCatalog.expiresAt) {
+    return cachedCatalog.data;
+  }
   try {
     const supabase = await createSupabaseServerClient();
     if (!supabase) return FALLBACK_PET_CATALOG;
@@ -41,14 +49,31 @@ async function loadPetCatalog(): Promise<PetCatalogItem[]> {
     const dbPets = (data as PetCatalogItem[]).map((item) => ({
       ...item,
       preview_image_url:
-        item.preview_image_url ?? fallbackImgMap.get(item.id) ?? null,
+        fallbackImgMap.get(item.id) || item.preview_image_url || null,
     }));
     const dbIds = new Set(dbPets.map((p) => p.id));
     const extraLocal = FALLBACK_PET_CATALOG.filter((p) => !dbIds.has(p.id));
-    return [...dbPets, ...extraLocal];
+    const merged = [...dbPets, ...extraLocal];
+    cachedCatalog = { data: merged, expiresAt: Date.now() + 60_000 };
+    return merged;
   } catch {
     return FALLBACK_PET_CATALOG;
   }
+}
+
+async function getPromoClaimCount(
+  admin: ReturnType<typeof createSupabaseAdminClient>
+): Promise<number> {
+  if (!admin) return 0;
+  if (cachedPromoCount && Date.now() < cachedPromoCount.expiresAt) {
+    return cachedPromoCount.count;
+  }
+  const { count } = await admin
+    .from("launch_promo_claims")
+    .select("user_id", { count: "exact", head: true });
+  const val = count ?? 0;
+  cachedPromoCount = { count: val, expiresAt: Date.now() + 30_000 };
+  return val;
 }
 
 export default async function HomePage() {
@@ -76,12 +101,8 @@ export default async function HomePage() {
   let initialPromoClaimed = false;
   let initialPromoRemaining = 100;
 
-  const [promoCountRes, unlockedRes, subRes, promoClaimRes] = await Promise.all([
-    admin
-      ? admin
-          .from("launch_promo_claims")
-          .select("user_id", { count: "exact", head: true })
-      : Promise.resolve({ count: 0 }),
+  const [promoCount, unlockedRes, subRes, promoClaimRes] = await Promise.all([
+    getPromoClaimCount(admin),
     authUser && supabase
       ? supabase
           .from("user_unlocked_pets")
@@ -104,8 +125,8 @@ export default async function HomePage() {
       : Promise.resolve({ data: null }),
   ]);
 
-  if (typeof promoCountRes.count === "number") {
-    initialPromoRemaining = Math.max(0, 100 - promoCountRes.count);
+  if (typeof promoCount === "number") {
+    initialPromoRemaining = Math.max(0, 100 - promoCount);
   }
   for (const row of unlockedRes.data ?? []) {
     if (row.pet_id) unlockedSet.add(row.pet_id);
@@ -229,10 +250,14 @@ export default async function HomePage() {
             </a>
           </nav>
 
-          <NavbarAuth
-            initialEmail={initialEmail}
-            initialAvatarUrl={initialAvatarUrl}
-          />
+          <div className="flex items-center gap-2.5">
+            <NavbarSearch />
+            <NavbarMessages initialSignedIn={Boolean(initialEmail)} />
+            <NavbarAuth
+              initialEmail={initialEmail}
+              initialAvatarUrl={initialAvatarUrl}
+            />
+          </div>
         </div>
       </header>
 

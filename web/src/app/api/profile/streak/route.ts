@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getUserIndex } from "@/lib/userIndexCache";
 
 function todayDateStr(): string {
   return new Date().toISOString().slice(0, 10);
@@ -16,8 +17,8 @@ export async function GET() {
     return NextResponse.json({ leaderboard: [] });
   }
 
-  const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-  const rows = (data?.users ?? [])
+  const userIndex = await getUserIndex(admin);
+  const rows = userIndex.users
     .map((u) => {
       const m = u.user_metadata ?? {};
       const streak = typeof m.focus_streak === "number" ? m.focus_streak : 0;

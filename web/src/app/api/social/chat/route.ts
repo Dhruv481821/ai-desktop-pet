@@ -6,19 +6,14 @@ import {
 } from "@/lib/socialStore";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getUserIndex } from "@/lib/userIndexCache";
 
 async function resolveTarget(targetHandle: string) {
   const admin = createSupabaseAdminClient();
   if (!admin) return null;
   const clean = sanitizeHandle(targetHandle);
-  const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-  return (
-    (data?.users ?? []).find(
-      (u) =>
-        typeof u.user_metadata?.username === "string" &&
-        sanitizeHandle(u.user_metadata.username) === clean
-    ) ?? null
-  );
+  const index = await getUserIndex(admin);
+  return index.byHandle.get(clean) ?? null;
 }
 
 export async function GET(req: Request) {
@@ -41,10 +36,28 @@ export async function GET(req: Request) {
   }
 
   const messages = await getChatMessages(user.id, targetUser.id);
+  const meta = targetUser.user_metadata ?? {};
+  const peerHandle = sanitizeHandle(
+    typeof meta.username === "string" && meta.username.trim()
+      ? meta.username
+      : targetUser.email?.split("@")[0] ?? "foxpetuser"
+  );
+  const peerName =
+    typeof meta.display_name === "string" && meta.display_name.trim()
+      ? meta.display_name.trim()
+      : `@${peerHandle}`;
+  const peerAvatarUrl =
+    typeof meta.avatar_url === "string" ? meta.avatar_url : null;
+
   return NextResponse.json({
     ok: true,
     meId: user.id,
     messages,
+    peer: {
+      handle: peerHandle,
+      name: peerName,
+      avatarUrl: peerAvatarUrl,
+    },
   });
 }
 
@@ -88,9 +101,27 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   });
 
+  const meta = targetUser.user_metadata ?? {};
+  const peerHandle = sanitizeHandle(
+    typeof meta.username === "string" && meta.username.trim()
+      ? meta.username
+      : targetUser.email?.split("@")[0] ?? "foxpetuser"
+  );
+  const peerName =
+    typeof meta.display_name === "string" && meta.display_name.trim()
+      ? meta.display_name.trim()
+      : `@${peerHandle}`;
+  const peerAvatarUrl =
+    typeof meta.avatar_url === "string" ? meta.avatar_url : null;
+
   return NextResponse.json({
     ok: true,
     meId: user.id,
     messages,
+    peer: {
+      handle: peerHandle,
+      name: peerName,
+      avatarUrl: peerAvatarUrl,
+    },
   });
 }

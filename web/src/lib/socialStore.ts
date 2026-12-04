@@ -25,12 +25,16 @@ export function sanitizeHandle(raw: string): string {
   return clean.slice(0, 32) || "foxpetuser";
 }
 
+let bucketEnsured = false;
+
 async function ensureSocialBucket(
   admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>
 ) {
+  if (bucketEnsured) return;
   await admin.storage
     .createBucket(SOCIAL_BUCKET, { public: false })
     .catch(() => null);
+  bucketEnsured = true;
 }
 
 async function readJson<T>(
@@ -116,6 +120,69 @@ export async function getChatMessages(
   return Array.isArray(data.messages) ? data.messages.slice(-80) : [];
 }
 
+export interface InboxThread {
+  peerId: string;
+  lastMessage: string;
+  lastSenderId: string;
+  updatedAt: string;
+  unreadCount: number;
+}
+
+export interface InboxData {
+  threads: InboxThread[];
+}
+
+export async function getInbox(userId: string): Promise<InboxData> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return { threads: [] };
+  const data = await readJson<InboxData>(admin, `inbox/${userId}.json`, {
+    threads: [],
+  });
+  return {
+    threads: Array.isArray(data.threads) ? data.threads : [],
+  };
+}
+
+export async function markInboxRead(
+  userId: string,
+  peerId: string
+): Promise<InboxData> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return { threads: [] };
+  const inbox = await getInbox(userId);
+  let changed = false;
+  const threads = inbox.threads.map((t) => {
+    if (t.peerId === peerId && t.unreadCount > 0) {
+      changed = true;
+      return { ...t, unreadCount: 0 };
+    }
+    return t;
+  });
+  if (changed) {
+    await writeJson(admin, `inbox/${userId}.json`, { threads });
+  }
+  return { threads };
+}
+
+function upsertInboxThread(
+  threads: InboxThread[],
+  peerId: string,
+  lastMessage: string,
+  lastSenderId: string,
+  updatedAt: string,
+  incrementUnread: boolean
+): InboxThread[] {
+  const existing = threads.find((t) => t.peerId === peerId);
+  const updated: InboxThread = {
+    peerId,
+    lastMessage,
+    lastSenderId,
+    updatedAt,
+    unreadCount: incrementUnread ? (existing?.unreadCount ?? 0) + 1 : 0,
+  };
+  return [updated, ...threads.filter((t) => t.peerId !== peerId)].slice(0, 100);
+}
+
 export async function appendChatMessage(
   idA: string,
   idB: string,
@@ -123,10 +190,43 @@ export async function appendChatMessage(
 ): Promise<ChatMessage[]> {
   const admin = createSupabaseAdminClient();
   if (!admin) return [];
-  const existing = await getChatMessages(idA, idB);
+
+  const recipientId = msg.senderId === idA ? idB : idA;
+  const [existing, senderInbox, recipientInbox] = await Promise.all([
+    getChatMessages(idA, idB),
+    getInbox(msg.senderId),
+    getInbox(recipientId),
+  ]);
+
   const next = [...existing, msg].slice(-80);
-  await writeJson(admin, `chats/${chatPairKey(idA, idB)}.json`, {
-    messages: next,
-  });
+  const nextSenderThreads = upsertInboxThread(
+    senderInbox.threads,
+    recipientId,
+    msg.text,
+    msg.senderId,
+    msg.createdAt,
+    false
+  );
+  const nextRecipientThreads = upsertInboxThread(
+    recipientInbox.threads,
+    msg.senderId,
+    msg.text,
+    msg.senderId,
+    msg.createdAt,
+    true
+  );
+
+  await Promise.all([
+    writeJson(admin, `chats/${chatPairKey(idA, idB)}.json`, {
+      messages: next,
+    }),
+    writeJson(admin, `inbox/${msg.senderId}.json`, {
+      threads: nextSenderThreads,
+    }),
+    writeJson(admin, `inbox/${recipientId}.json`, {
+      threads: nextRecipientThreads,
+    }),
+  ]);
+
   return next;
 }
