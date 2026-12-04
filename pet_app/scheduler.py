@@ -44,6 +44,8 @@ class DailySummaryScheduler(QObject):
 
         self._in_flight: set[str] = set()
         self._auto_triggered: set[str] = set()
+        self._cleanup_triggered: set[str] = set()
+        self._past_cleaned_on: str | None = None
         self._lock = threading.Lock()
 
         self._timer = QTimer(self)
@@ -114,10 +116,38 @@ class DailySummaryScheduler(QObject):
 
     def check_schedule(self) -> None:
         now = datetime.now()
+        today_str = now.strftime("%Y-%m-%d")
+        cfg = self._get_config()
+
+        # Clean up leftover screenshots from previous days if PC was closed before 10 PM
+        if cfg.auto_delete_after_summary and self._past_cleaned_on != today_str:
+            self._past_cleaned_on = today_str
+            try:
+                self._vault.cleanup_past_days(today_str)
+            except Exception:
+                pass
+
         if self.should_trigger_auto_summary(now):
-            today_str = now.strftime("%Y-%m-%d")
             self._auto_triggered.add(today_str)
+            self._cleanup_triggered.add(today_str)
             self.trigger_summary(today_str)
+        elif cfg.auto_delete_after_summary and today_str not in self._cleanup_triggered:
+            # Even if a manual summary already ran earlier today, still wipe today's screenshots at 10 PM
+            target = now.replace(
+                hour=max(0, min(23, int(cfg.summary_hour))),
+                minute=max(0, min(59, int(cfg.summary_minute))),
+                second=0,
+                microsecond=0,
+            )
+            if now >= target:
+                self._cleanup_triggered.add(today_str)
+                try:
+                    deleted = self._vault.cleanup_day(today_str)
+                    if deleted > 0:
+                        self.screenshots_cleaned.emit(today_str, deleted)
+                except Exception:
+                    pass
+
         if self.should_trigger_weekly_summary(now):
             wkey = self.week_key_for(now)
             self._auto_triggered.add(f"W:{wkey}")

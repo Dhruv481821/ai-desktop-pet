@@ -116,3 +116,17 @@ class ScreenshotVault:
             pass
 
         return deleted
+
+    def cleanup_past_days(self, today_str: str) -> int:
+        """Delete screenshots from any YYYY-MM-DD folder strictly older than today_str."""
+        self._assert_allowed_root()
+        if not self._root_dir.exists() or not self._root_dir.is_dir():
+            return 0
+        deleted = 0
+        for child in list(self._root_dir.iterdir()):
+            if not child.is_dir() or os.path.islink(child):
+                continue
+            name = child.name
+            if _DATE_DIR_RE.fullmatch(name) and name < today_str:
+                deleted += self.cleanup_day(name)
+        return deleted

@@ -776,56 +776,26 @@ export default function ProfileClient({
             )}
         </div>
 
-        {/* Claim 1 Free Normal Pet (ONLY shown until user claims!) */}
+        {/* Claim 1 Free Normal Pet -> Redirect to Visual Pet Store */}
         {!promoClaim &&
           promoRemaining > 0 &&
           unlockedIds.length <= FREE_STARTER_IDS.length && (
-            <div className="rounded-3xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-6 space-y-3">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                    <Gift className="w-4 h-4" />
-                    First 100 Users Launch Gift · {promoRemaining}/100 Left
-                  </div>
-                  <h2 className="text-lg font-bold text-white mt-1">
-                    Claim 1 Normal Pet Completely FREE!
-                  </h2>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    Pick any Normal pet below — it unlocks permanently and this
-                    offer disappears once claimed.
-                  </p>
+            <div className="rounded-3xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                  <Gift className="w-4 h-4" />
+                  First 100 Launch Gift · {promoRemaining}/100 Left
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  <select
-                    value={selectedPromoPet}
-                    onChange={(e) => setSelectedPromoPet(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[#0d1326] border border-white/20 text-xs text-white"
-                  >
-                    {allPets
-                      .filter((p) => p.rarity === "normal")
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} (Worth ₹{p.price_inr})
-                        </option>
-                      ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => void handleClaimFreePet()}
-                    disabled={claimingPromo}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
-                  >
-                    <PartyPopper className="w-3.5 h-3.5" />
-                    {claimingPromo ? "Claiming..." : "Claim Free Pet"}
-                  </button>
-                </div>
+                <p className="text-xs text-slate-200 mt-1">
+                  Pick any Normal pet visually in the Pet Store to claim 1 FREE!
+                </p>
               </div>
-              {promoErr && (
-                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200">
-                  {promoErr}
-                </div>
-              )}
+              <Link
+                href="/#store"
+                className="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs shrink-0 text-center transition"
+              >
+                Pick Your Free Pet in Store →
+              </Link>
             </div>
           )}
 

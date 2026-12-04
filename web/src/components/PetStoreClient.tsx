@@ -94,6 +94,43 @@ export default function PetStoreClient({
   const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
   const [promoClaimed, setPromoClaimed] = useState<boolean>(initialPromoClaimed);
   const [promoRemaining, setPromoRemaining] = useState<number>(initialPromoRemaining);
+  const [claimingPetId, setClaimingPetId] = useState<string | null>(null);
+
+  const canClaimFree =
+    !promoClaimed &&
+    unlockedIds.size <= FREE_STARTER_IDS.length &&
+    promoRemaining > 0;
+
+  async function handleClaimFreePet(pet: PetCatalogItem) {
+    if (!userEmail) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setClaimingPetId(pet.id);
+    setPurchaseNotice(null);
+    try {
+      const res = await fetch("/api/promo/claim-first-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ petId: pet.id }),
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setPromoClaimed(true);
+        setPromoRemaining((prev) => Math.max(0, prev - 1));
+        setUnlockedIds((prev) => new Set([...prev, pet.id]));
+        setPurchaseNotice(
+          `🎁 ${pet.name} claimed FREE! Added to My Collection ✓`
+        );
+      } else {
+        setPurchaseNotice(json.error || "Could not claim free pet.");
+      }
+    } catch {
+      setPurchaseNotice("Network error while claiming. Please try again.");
+    } finally {
+      setClaimingPetId(null);
+    }
+  }
 
   useEffect(() => {
     const navEntry = performance.getEntriesByType("navigation")[0] as
@@ -409,23 +446,22 @@ export default function PetStoreClient({
       </div>
 
       {/* First-100 Launch Promo Banner (hidden once user has claimed or has unlocked pets) */}
-      {!promoClaimed &&
-        unlockedIds.size <= FREE_STARTER_IDS.length &&
-        promoRemaining > 0 && (
+      {canClaimFree && (
         <div className="mb-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs text-emerald-100">
             <span className="font-bold text-emerald-300 uppercase tracking-wider">
               🎁 First 100 Launch Offer ({promoRemaining}/100 left):
             </span>{" "}
-            First 100 users get <strong>1 Normal Pet FREE (worth ₹69–₹99)</strong>{" "}
-            on their 1st login!
+            Pick any <strong>Normal</strong> pet below by its image and click{" "}
+            <strong>Claim FREE</strong>!
           </div>
-          <a
-            href={userEmail ? "/profile" : "/auth"}
-            className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs shrink-0 text-center transition"
+          <button
+            type="button"
+            onClick={() => setFilter("normal")}
+            className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold text-xs shrink-0 text-center transition cursor-pointer"
           >
-            {userEmail ? "Claim in Profile →" : "Sign In to Claim Free Pet →"}
-          </a>
+            {userEmail ? "Pick Normal Pet Below ↓" : "View Normal Pets ↓"}
+          </button>
         </div>
       )}
 
@@ -592,14 +628,20 @@ export default function PetStoreClient({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleUnlockClick(pet);
+                  if (!isUnlocked && canClaimFree && pet.rarity === "normal") {
+                    void handleClaimFreePet(pet);
+                  } else {
+                    handleUnlockClick(pet);
+                  }
                 }}
-                disabled={isBusy}
+                disabled={isBusy || claimingPetId === pet.id}
                 className={`mt-4 w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60 ${
                   isActive
                     ? "bg-orange-500/20 text-orange-300 border border-orange-400/40"
                     : isUnlocked
                     ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20"
+                    : canClaimFree && pet.rarity === "normal"
+                    ? "bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold"
                     : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
                 }`}
               >
@@ -612,6 +654,11 @@ export default function PetStoreClient({
                   <>
                     <Play className="w-3.5 h-3.5" />
                     {pet.is_free ? "View & Activate" : "Unlocked · Activate"}
+                  </>
+                ) : canClaimFree && pet.rarity === "normal" ? (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {claimingPetId === pet.id ? "Claiming..." : "🎁 Claim FREE"}
                   </>
                 ) : (
                   <>
@@ -811,6 +858,22 @@ export default function PetStoreClient({
                     : activatingId === selectedPet.id
                     ? "Activating..."
                     : "Activate This Pet ✨"}
+                </button>
+              ) : canClaimFree && selectedPet.rarity === "normal" ? (
+                <button
+                  type="button"
+                  disabled={claimingPetId === selectedPet.id}
+                  onClick={async () => {
+                    const p = selectedPet;
+                    await handleClaimFreePet(p);
+                    setSelectedPet(null);
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {claimingPetId === selectedPet.id
+                    ? "Claiming..."
+                    : `🎁 Claim ${selectedPet.name} FREE`}
                 </button>
               ) : (
                 <button
