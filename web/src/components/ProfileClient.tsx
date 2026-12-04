@@ -15,31 +15,48 @@ import {
   Copy,
   Crown,
   Edit3,
+  ExternalLink,
+  Link2,
   LogOut,
+  Music,
+  Plus,
   Save,
   Share2,
   Shield,
   Sparkles,
   Target,
+  Trash2,
   User,
   X,
 } from "lucide-react";
 import { RARITY_META, type PetCatalogItem } from "@/lib/pets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
+interface ProfileLink {
+  label: string;
+  url: string;
+}
+
+interface BannerMusic {
+  title?: string;
+  artist?: string;
+  url?: string;
+}
+
 interface ProfileClientProps {
   user: {
     id: string;
     email: string;
-    createdAt?: string;
     displayName?: string;
     username?: string;
+    pronouns?: string;
+    gender?: string;
     bio?: string;
     avatarUrl?: string;
     focusGoal?: string;
-    connectedApps?: Record<string, string>;
-    favoriteSongs?: unknown[];
-    highlightImages?: Record<string, string>;
+    links?: ProfileLink[];
+    bannerTheme?: string;
+    bannerMusic?: BannerMusic;
   };
   isAdmin: boolean;
   vipActive: boolean;
@@ -52,13 +69,33 @@ interface ProfileClientProps {
   orders: unknown[];
 }
 
-function toAutoHandle(displayName: string): string {
-  const raw = (displayName || "foxpetuser")
+const BANNER_THEMES: Record<string, { label: string; className: string }> = {
+  sunset: {
+    label: "Sunset Fox",
+    className: "from-orange-500/35 via-amber-500/20 to-indigo-600/35",
+  },
+  midnight: {
+    label: "Midnight Cyber",
+    className: "from-indigo-600/40 via-violet-600/25 to-sky-500/30",
+  },
+  emerald: {
+    label: "Emerald Zen",
+    className: "from-emerald-500/35 via-teal-500/20 to-cyan-500/30",
+  },
+  rose: {
+    label: "Neon Rose",
+    className: "from-pink-500/35 via-rose-500/20 to-purple-600/35",
+  },
+};
+
+function toAutoHandle(raw: string): string {
+  const clean = (raw || "foxpetuser")
     .trim()
+    .replace(/^@+/, "")
     .toLowerCase()
     .replace(/\s+/g, "_")
     .replace(/[^a-z0-9_.-]/g, "");
-  return raw.slice(0, 32) || "foxpetuser";
+  return clean.slice(0, 32) || "foxpetuser";
 }
 
 export default function ProfileClient({
@@ -81,7 +118,7 @@ export default function ProfileClient({
   const [desktopAutoSynced, setDesktopAutoSynced] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
 
-  // Editable Profile Details (never expose or fallback to email!)
+  // Editable Profile Details
   const [editingProfile, setEditingProfile] = useState(false);
   const [displayName, setDisplayName] = useState(
     user.displayName?.trim() || "FoxPet User"
@@ -91,11 +128,23 @@ export default function ProfileClient({
       ? toAutoHandle(user.username)
       : toAutoHandle(user.displayName?.trim() || "foxpetuser")
   );
+  const [pronouns, setPronouns] = useState(user.pronouns ?? "");
+  const [gender, setGender] = useState(user.gender ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
   const [focusGoal, setFocusGoal] = useState(
     user.focusGoal || "Deep focus coding & daily accountability"
   );
+  const [links, setLinks] = useState<ProfileLink[]>(user.links ?? []);
+  const [bannerTheme, setBannerTheme] = useState(
+    user.bannerTheme && BANNER_THEMES[user.bannerTheme]
+      ? user.bannerTheme
+      : "sunset"
+  );
+  const [musicTitle, setMusicTitle] = useState(user.bannerMusic?.title ?? "");
+  const [musicArtist, setMusicArtist] = useState(user.bannerMusic?.artist ?? "");
+  const [musicUrl, setMusicUrl] = useState(user.bannerMusic?.url ?? "");
+
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<{
     type: "ok" | "err";
@@ -145,9 +194,15 @@ export default function ProfileClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           displayName,
+          username,
+          pronouns,
+          gender,
           bio,
           focusGoal,
           avatarUrl: croppedDataUrl,
+          links,
+          bannerTheme,
+          bannerMusic: { title: musicTitle, artist: musicArtist, url: musicUrl },
         }),
       });
       const json = await res.json();
@@ -155,6 +210,7 @@ export default function ProfileClient({
         if (typeof json.avatarUrl === "string") {
           setAvatarUrl(json.avatarUrl);
         }
+        window.dispatchEvent(new Event("foxpet-profile-updated"));
         setProfileNotice({ type: "ok", text: "Profile photo updated ✓" });
         setTimeout(() => setProfileNotice(null), 3000);
       } else {
@@ -173,8 +229,20 @@ export default function ProfileClient({
     await fetch("/api/profile/update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ displayName, bio, focusGoal, avatarUrl: "" }),
+      body: JSON.stringify({
+        displayName,
+        username,
+        pronouns,
+        gender,
+        bio,
+        focusGoal,
+        avatarUrl: "",
+        links,
+        bannerTheme,
+        bannerMusic: { title: musicTitle, artist: musicArtist, url: musicUrl },
+      }),
     });
+    window.dispatchEvent(new Event("foxpet-profile-updated"));
     setProfileNotice({ type: "ok", text: "Profile photo removed." });
     setTimeout(() => setProfileNotice(null), 2500);
   }
@@ -189,9 +257,19 @@ export default function ProfileClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           displayName,
+          username,
+          pronouns,
+          gender,
           bio,
           focusGoal,
           avatarUrl,
+          links,
+          bannerTheme,
+          bannerMusic: {
+            title: musicTitle,
+            artist: musicArtist,
+            url: musicUrl,
+          },
         }),
       });
       const json = await res.json();
@@ -203,10 +281,12 @@ export default function ProfileClient({
       } else {
         setDisplayName(json.displayName);
         setUsername(json.username);
+        if (Array.isArray(json.links)) setLinks(json.links);
         setEditingProfile(false);
+        window.dispatchEvent(new Event("foxpet-profile-updated"));
         setProfileNotice({
           type: "ok",
-          text: `Profile saved! Your handle is @${json.username} ✓`,
+          text: `Profile saved! (@${json.username}) ✓`,
         });
         setTimeout(() => setProfileNotice(null), 3500);
       }
@@ -275,6 +355,9 @@ export default function ProfileClient({
       ? `${window.location.origin}/u/${encodeURIComponent(username)}`
       : `https://foxdesk-ai.vercel.app/u/${encodeURIComponent(username)}`;
 
+  const bannerCls =
+    BANNER_THEMES[bannerTheme]?.className ?? BANNER_THEMES.sunset.className;
+
   return (
     <div className="min-h-screen bg-[#090d1a] text-slate-100 px-4 sm:px-6 py-8 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.14),_transparent_55%)]">
       <div className="max-w-5xl mx-auto space-y-6">
@@ -308,217 +391,429 @@ export default function ProfileClient({
           </div>
         </div>
 
-        {/* Clean Instagram-style Left-to-Right Profile Card */}
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-8 shadow-xl">
-          <div className="flex flex-col sm:flex-row items-start gap-6 sm:gap-10">
-            {/* LEFT: Circular Profile Photo */}
-            <div className="relative shrink-0">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={handleAvatarFilePick}
-                className="hidden"
-              />
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-[3px] bg-gradient-to-tr from-orange-500 via-amber-400 to-indigo-500 shadow-lg">
-                <div className="w-full h-full rounded-full bg-[#090d1a] flex items-center justify-center overflow-hidden">
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={displayName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : activePet?.preview_image_url ? (
-                    <img
-                      src={activePet.preview_image_url}
-                      alt={activePet.name}
-                      className="w-20 h-20 object-contain"
-                    />
-                  ) : (
-                    <User className="w-12 h-12 text-orange-400" />
+        {/* Clean Instagram-style Profile Card with Custom Banner & Music */}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 overflow-hidden shadow-xl">
+          {/* Profile Banner + Music Vibe */}
+          <div
+            className={`h-28 sm:h-32 w-full bg-gradient-to-r ${bannerCls} border-b border-white/10 px-6 py-4 flex items-end justify-end`}
+          >
+            {musicTitle && (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs text-white">
+                <Music className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="font-medium truncate max-w-[180px]">
+                  {musicTitle}
+                  {musicArtist ? ` · ${musicArtist}` : ""}
+                </span>
+                {musicUrl && /^https?:\/\//i.test(musicUrl) && (
+                  <a
+                    href={musicUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-300 hover:text-emerald-200"
+                    title="Open track"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row items-start gap-6 sm:gap-10">
+              {/* LEFT: Circular Profile Photo */}
+              <div className="relative shrink-0 -mt-14 sm:-mt-16">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleAvatarFilePick}
+                  className="hidden"
+                />
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-[3px] bg-gradient-to-tr from-orange-500 via-amber-400 to-indigo-500 shadow-xl">
+                  <div className="w-full h-full rounded-full bg-[#090d1a] flex items-center justify-center overflow-hidden">
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={displayName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : activePet?.preview_image_url ? (
+                      <img
+                        src={activePet.preview_image_url}
+                        alt={activePet.name}
+                        className="w-20 h-20 object-contain"
+                      />
+                    ) : (
+                      <User className="w-12 h-12 text-orange-400" />
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Upload & Crop Profile Photo"
+                  className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 flex items-center justify-center shadow-md cursor-pointer transition border-2 border-[#11172a]"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* RIGHT: @username, Pronouns/Gender, Stats, Name, Bio, Links */}
+              <div className="flex-1 min-w-0 w-full">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleCopyId}
+                    className="text-lg sm:text-xl font-bold font-mono text-white hover:text-orange-300 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    @{username}
+                    {idCopied ? (
+                      <Check className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </button>
+                  {pronouns && (
+                    <span className="text-xs text-slate-400 font-medium">
+                      {pronouns}
+                    </span>
+                  )}
+                  {gender && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                      {gender}
+                    </span>
+                  )}
+                  {vipActive && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1">
+                      <Crown className="w-3 h-3" />
+                      {vipPlan}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-6 text-sm">
+                  <div>
+                    <span className="font-bold text-white">{myPets.length}</span>{" "}
+                    <span className="text-slate-400">companions</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-white">
+                      {activePet?.name ?? activePetId}
+                    </span>{" "}
+                    <span className="text-slate-400">active</span>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-1.5">
+                  <div className="text-sm font-bold text-white">
+                    {displayName}
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    {bio || (
+                      <span className="text-slate-500 italic">
+                        No bio yet — click Edit Profile to add your bio, links &amp; music banner.
+                      </span>
+                    )}
+                  </p>
+                  <div className="pt-0.5 flex items-center gap-1.5 text-xs text-orange-300">
+                    <Target className="w-3.5 h-3.5 shrink-0" />
+                    <span>{focusGoal}</span>
+                  </div>
+
+                  {links.length > 0 && (
+                    <div className="pt-2 flex flex-wrap gap-2">
+                      {links.map((lk, idx) => (
+                        <a
+                          key={`${lk.url}-${idx}`}
+                          href={lk.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-sky-300 transition"
+                        >
+                          <Link2 className="w-3 h-3" />
+                          {lk.label}
+                        </a>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* Full-width 2-button row: Edit Profile | Share Profile */}
+            <div className="mt-6 grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Upload & Crop Profile Photo"
-                className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 flex items-center justify-center shadow-md cursor-pointer transition border-2 border-[#11172a]"
+                onClick={() => setEditingProfile((prev) => !prev)}
+                className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition"
               >
-                <Camera className="w-4 h-4" />
+                <Edit3 className="w-4 h-4 text-orange-400" />
+                {editingProfile ? "Close Editor" : "Edit Profile"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(true)}
+                className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Share2 className="w-4 h-4 text-orange-400" />
+                Share Profile
               </button>
             </div>
 
-            {/* RIGHT: @username, Stats, Display Name, Bio, Focus Goal */}
-            <div className="flex-1 min-w-0 w-full">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={handleCopyId}
-                  className="text-lg sm:text-xl font-bold font-mono text-white hover:text-orange-300 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  @{username}
-                  {idCopied ? (
-                    <Check className="w-4 h-4 text-emerald-400" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                </button>
-                {vipActive && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1">
-                    <Crown className="w-3 h-3" />
-                    {vipPlan}
-                  </span>
-                )}
+            {profileNotice && (
+              <div
+                className={`mt-4 px-3.5 py-2.5 rounded-xl border text-xs font-medium ${
+                  profileNotice.type === "err"
+                    ? "bg-rose-500/15 border-rose-400/35 text-rose-200"
+                    : "bg-emerald-500/15 border-emerald-400/35 text-emerald-200"
+                }`}
+              >
+                {profileNotice.text}
               </div>
+            )}
 
-              <div className="mt-3 flex flex-wrap items-center gap-6 text-sm">
+            {/* Full Edit Profile Form */}
+            {editingProfile && (
+              <form
+                onSubmit={handleSaveProfile}
+                className="mt-5 pt-5 border-t border-white/10 space-y-4"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      maxLength={50}
+                      minLength={2}
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      Username (@handle)
+                    </label>
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={(e) =>
+                        setUsername(
+                          e.target.value.replace(/^@+/, "").toLowerCase()
+                        )
+                      }
+                      maxLength={32}
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-orange-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      Pronouns
+                    </label>
+                    <input
+                      type="text"
+                      value={pronouns}
+                      onChange={(e) => setPronouns(e.target.value)}
+                      maxLength={30}
+                      placeholder="e.g. he/him, she/her, they/them"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      Gender
+                    </label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
+                    >
+                      <option value="">Prefer not to say</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Non-binary">Non-binary</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
                 <div>
-                  <span className="font-bold text-white">{myPets.length}</span>{" "}
-                  <span className="text-slate-400">companions</span>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Bio
+                  </label>
+                  <textarea
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    maxLength={240}
+                    rows={2}
+                    placeholder="Tell people what you build, study, or focus on..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400 resize-none"
+                  />
                 </div>
+
                 <div>
-                  <span className="font-bold text-white">
-                    {activePet?.name ?? activePetId}
-                  </span>{" "}
-                  <span className="text-slate-400">active</span>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Daily Focus Goal
+                  </label>
+                  <input
+                    type="text"
+                    value={focusGoal}
+                    onChange={(e) => setFocusGoal(e.target.value)}
+                    maxLength={100}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
+                  />
                 </div>
-              </div>
 
-              <div className="mt-3 space-y-1">
-                <div className="text-sm font-bold text-white">
-                  {displayName}
+                {/* Profile Links (up to 4) */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-300">
+                      Links (Portfolio, Socials, etc.)
+                    </label>
+                    {links.length < 4 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLinks((prev) => [...prev, { label: "", url: "" }])
+                        }
+                        className="text-xs text-orange-300 hover:text-orange-200 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Link
+                      </button>
+                    )}
+                  </div>
+                  {links.map((lk, idx) => (
+                    <div key={idx} className="grid grid-cols-[1fr_1.6fr_auto] gap-2">
+                      <input
+                        type="text"
+                        value={lk.label}
+                        onChange={(e) =>
+                          setLinks((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, label: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Label (e.g. GitHub)"
+                        maxLength={24}
+                        className="px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white"
+                      />
+                      <input
+                        type="url"
+                        value={lk.url}
+                        onChange={(e) =>
+                          setLinks((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, url: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="https://..."
+                        className="px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLinks((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="p-2 rounded-xl bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
-                  {bio || (
-                    <span className="text-slate-500 italic">
-                      No bio yet — click Edit Profile to set your name &amp; bio.
-                    </span>
-                  )}
-                </p>
-                <div className="pt-1 flex items-center gap-1.5 text-xs text-orange-300">
-                  <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span>{focusGoal}</span>
+
+                {/* Banner Theme & Banner Music */}
+                <div className="rounded-2xl bg-[#090d1a] border border-white/10 p-4 space-y-3">
+                  <div className="text-xs font-semibold text-white">
+                    Banner &amp; Music Vibe
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(BANNER_THEMES).map(([key, meta]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setBannerTheme(key)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition ${
+                          bannerTheme === key
+                            ? "border-orange-400 bg-orange-500/15 text-orange-200"
+                            : "border-white/10 bg-white/5 text-slate-300"
+                        }`}
+                      >
+                        {meta.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={musicTitle}
+                      onChange={(e) => setMusicTitle(e.target.value)}
+                      placeholder="Banner song title (optional)"
+                      maxLength={60}
+                      className="px-3 py-2 rounded-xl bg-[#11172a] border border-white/15 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      value={musicArtist}
+                      onChange={(e) => setMusicArtist(e.target.value)}
+                      placeholder="Artist"
+                      maxLength={50}
+                      className="px-3 py-2 rounded-xl bg-[#11172a] border border-white/15 text-xs text-white"
+                    />
+                    <input
+                      type="url"
+                      value={musicUrl}
+                      onChange={(e) => setMusicUrl(e.target.value)}
+                      placeholder="Music link (https://...)"
+                      className="px-3 py-2 rounded-xl bg-[#11172a] border border-white/15 text-xs text-white"
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Full-width 2-button row: Edit Profile | Share Profile */}
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setEditingProfile((prev) => !prev)}
-              className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition"
-            >
-              <Edit3 className="w-4 h-4 text-orange-400" />
-              {editingProfile ? "Close Editor" : "Edit Profile"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShareModalOpen(true)}
-              className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition"
-            >
-              <Share2 className="w-4 h-4 text-orange-400" />
-              Share Profile
-            </button>
-          </div>
-
-          {profileNotice && (
-            <div
-              className={`mt-4 px-3.5 py-2.5 rounded-xl border text-xs font-medium ${
-                profileNotice.type === "err"
-                  ? "bg-rose-500/15 border-rose-400/35 text-rose-200"
-                  : "bg-emerald-500/15 border-emerald-400/35 text-emerald-200"
-              }`}
-            >
-              {profileNotice.text}
-            </div>
-          )}
-
-          {/* Edit Profile Form */}
-          {editingProfile && (
-            <form
-              onSubmit={handleSaveProfile}
-              className="mt-5 pt-5 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Profile Name{" "}
-                  <span className="text-slate-400 font-normal">
-                    (auto-sets unique @{toAutoHandle(displayName)})
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  maxLength={50}
-                  minLength={2}
-                  required
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Daily Focus Goal
-                </label>
-                <input
-                  type="text"
-                  value={focusGoal}
-                  onChange={(e) => setFocusGoal(e.target.value)}
-                  maxLength={100}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Bio
-                </label>
-                <textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  maxLength={240}
-                  rows={2}
-                  placeholder="Tell people what you build, study, or focus on..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400 resize-none"
-                />
-              </div>
-
-              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Camera className="w-3.5 h-3.5 text-orange-400" />
-                    Change &amp; Crop Photo
-                  </button>
-                  {avatarUrl && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => void handleRemoveAvatar()}
-                      className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-medium text-rose-200 cursor-pointer"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      Remove Photo
+                      <Camera className="w-3.5 h-3.5 text-orange-400" />
+                      Change &amp; Crop Photo
                     </button>
-                  )}
-                </div>
+                    {avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveAvatar()}
+                        className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-medium text-rose-200 cursor-pointer"
+                      >
+                        Remove Photo
+                      </button>
+                    )}
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-xs font-bold hover:brightness-110 cursor-pointer disabled:opacity-60"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  {savingProfile ? "Checking & Saving..." : "Save Profile"}
-                </button>
-              </div>
-            </form>
-          )}
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-xs font-bold hover:brightness-110 cursor-pointer disabled:opacity-60"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {savingProfile ? "Saving..." : "Save Profile"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
         {/* 3 Clean KPI Cards */}

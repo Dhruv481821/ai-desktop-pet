@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import CompatibilityWidget from "@/components/CompatibilityWidget";
 import {
   ArrowLeft,
-  Disc3,
   ExternalLink,
+  Link2,
   Music,
   Sparkles,
   Target,
-  Tv,
   User,
 } from "lucide-react";
 import {
@@ -19,14 +18,22 @@ import {
 } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
-function sanitizeHandle(raw: string, fallbackEmail: string): string {
-  const base = (raw || fallbackEmail.split("@")[0] || "foxpet_user")
+function sanitizeHandle(raw: string): string {
+  const clean = (raw || "foxpetuser")
     .trim()
     .replace(/^@+/, "")
     .toLowerCase()
+    .replace(/\s+/g, "_")
     .replace(/[^a-z0-9_.-]/g, "");
-  return base || "foxpet_user";
+  return clean.slice(0, 32) || "foxpetuser";
 }
+
+const BANNER_CLASSES: Record<string, string> = {
+  sunset: "from-orange-500/35 via-amber-500/20 to-indigo-600/35",
+  midnight: "from-indigo-600/40 via-violet-600/25 to-sky-500/30",
+  emerald: "from-emerald-500/35 via-teal-500/20 to-cyan-500/30",
+  rose: "from-pink-500/35 via-rose-500/20 to-purple-600/35",
+};
 
 export default async function PublicProfilePage({
   params,
@@ -51,8 +58,8 @@ export default async function PublicProfilePage({
   const matchedUser = (usersRes?.users ?? []).find((u) => {
     const metaHandle =
       typeof u.user_metadata?.username === "string"
-        ? sanitizeHandle(u.user_metadata.username, u.email ?? "")
-        : sanitizeHandle("", u.email ?? "");
+        ? sanitizeHandle(u.user_metadata.username)
+        : "";
     return metaHandle === targetHandle;
   });
 
@@ -89,43 +96,30 @@ export default async function PublicProfilePage({
   }));
 
   const myPets = allPets.filter((p) => unlockedSet.has(p.id));
+  const meta = matchedUser.user_metadata ?? {};
   const activePetId =
-    typeof matchedUser.user_metadata?.active_pet_id === "string"
-      ? matchedUser.user_metadata.active_pet_id
-      : "fox";
+    typeof meta.active_pet_id === "string" ? meta.active_pet_id : "fox";
   const activePet = myPets.find((p) => p.id === activePetId) ?? myPets[0];
 
   const displayName =
-    (typeof matchedUser.user_metadata?.display_name === "string" &&
-      matchedUser.user_metadata.display_name) ||
-    matchedUser.email?.split("@")[0] ||
+    (typeof meta.display_name === "string" && meta.display_name.trim()) ||
     "FoxPet User";
-  const bio =
-    typeof matchedUser.user_metadata?.bio === "string"
-      ? matchedUser.user_metadata.bio
-      : "";
-  const avatarUrl =
-    typeof matchedUser.user_metadata?.avatar_url === "string"
-      ? matchedUser.user_metadata.avatar_url
-      : "";
-  const focusGoal =
-    typeof matchedUser.user_metadata?.focus_goal === "string"
-      ? matchedUser.user_metadata.focus_goal
-      : "";
-  const connectedApps = (matchedUser.user_metadata?.connected_apps ?? {}) as {
-    spotify?: string;
-    youtube?: string;
-    github?: string;
-    discord?: string;
-  };
-  const favoriteSongs = Array.isArray(matchedUser.user_metadata?.favorite_songs)
-    ? (matchedUser.user_metadata.favorite_songs as {
-        id: string;
-        title: string;
-        artist: string;
-        url?: string;
-      }[])
+  const pronouns = typeof meta.pronouns === "string" ? meta.pronouns : "";
+  const gender = typeof meta.gender === "string" ? meta.gender : "";
+  const bio = typeof meta.bio === "string" ? meta.bio : "";
+  const avatarUrl = typeof meta.avatar_url === "string" ? meta.avatar_url : "";
+  const focusGoal = typeof meta.focus_goal === "string" ? meta.focus_goal : "";
+  const links = Array.isArray(meta.links)
+    ? (meta.links as { label: string; url: string }[])
     : [];
+  const bannerTheme =
+    typeof meta.banner_theme === "string" && BANNER_CLASSES[meta.banner_theme]
+      ? meta.banner_theme
+      : "sunset";
+  const bannerMusic =
+    meta.banner_music && typeof meta.banner_music === "object"
+      ? (meta.banner_music as { title?: string; artist?: string; url?: string })
+      : {};
 
   return (
     <div className="min-h-screen bg-[#090d1a] text-slate-100 px-4 py-10 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.12),_transparent_55%)]">
@@ -141,155 +135,143 @@ export default async function PublicProfilePage({
           <span className="text-xs text-slate-400">Public Companion Profile</span>
         </div>
 
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-orange-500/25 to-indigo-500/20 border border-orange-400/35 flex items-center justify-center overflow-hidden shrink-0">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  className="w-full h-full object-cover"
-                />
-              ) : activePet?.preview_image_url ? (
-                <img
-                  src={activePet.preview_image_url}
-                  alt={activePet.name}
-                  className="w-14 h-14 object-contain"
-                />
-              ) : (
-                <User className="w-9 h-9 text-orange-400" />
-              )}
-            </div>
-
-            <div>
-              <h1 className="text-2xl font-extrabold text-white">
-                {displayName}
-              </h1>
-              <div className="text-xs font-mono font-semibold text-orange-300 mt-0.5">
-                @{targetHandle}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 overflow-hidden shadow-2xl">
+          <div
+            className={`h-28 w-full bg-gradient-to-r ${BANNER_CLASSES[bannerTheme]} border-b border-white/10 px-6 py-4 flex items-end justify-end`}
+          >
+            {bannerMusic.title && (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs text-white">
+                <Music className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>
+                  {bannerMusic.title}
+                  {bannerMusic.artist ? ` · ${bannerMusic.artist}` : ""}
+                </span>
+                {bannerMusic.url && /^https?:\/\//i.test(bannerMusic.url) && (
+                  <a
+                    href={bannerMusic.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-300"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
-              {bio && (
-                <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-2xl">
-                  {bio}
-                </p>
-              )}
-              {focusGoal && (
-                <div className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-400">
-                  <Target className="w-3.5 h-3.5 text-orange-400" />
-                  {focusGoal}
-                </div>
-              )}
-            </div>
+            )}
           </div>
 
-          {(connectedApps.spotify ||
-            connectedApps.youtube ||
-            connectedApps.github ||
-            connectedApps.discord) && (
-            <div className="pt-4 border-t border-white/10 flex flex-wrap gap-2.5">
-              {connectedApps.spotify && (
-                <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium inline-flex items-center gap-1.5">
-                  <Disc3 className="w-3.5 h-3.5" />
-                  Spotify: {connectedApps.spotify}
-                </span>
-              )}
-              {connectedApps.youtube && (
-                <span className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-300 text-xs font-medium inline-flex items-center gap-1.5">
-                  <Tv className="w-3.5 h-3.5" />
-                  YouTube: {connectedApps.youtube}
-                </span>
-              )}
-              {connectedApps.github && (
-                <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 text-slate-200 text-xs font-medium">
-                  GitHub: {connectedApps.github}
-                </span>
-              )}
-              {connectedApps.discord && (
-                <span className="px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-medium">
-                  Discord: {connectedApps.discord}
-                </span>
-              )}
-            </div>
-          )}
-
-          {connectedApps.spotify && favoriteSongs.length > 0 && (
-            <div className="pt-4 border-t border-white/10 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <Music className="w-4 h-4 text-emerald-400" />
-                Favorite Focus Songs
+          <div className="p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+              <div className="w-24 h-24 rounded-full p-[3px] bg-gradient-to-tr from-orange-500 to-indigo-500 shrink-0 -mt-14 shadow-xl">
+                <div className="w-full h-full rounded-full bg-[#090d1a] flex items-center justify-center overflow-hidden">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : activePet?.preview_image_url ? (
+                    <img
+                      src={activePet.preview_image_url}
+                      alt={activePet.name}
+                      className="w-14 h-14 object-contain"
+                    />
+                  ) : (
+                    <User className="w-9 h-9 text-orange-400" />
+                  )}
+                </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {favoriteSongs.map((song) => (
-                  <div
-                    key={song.id}
-                    className="rounded-xl bg-[#0d1326] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-white truncate">
-                        {song.title}
-                      </div>
-                      <div className="text-[11px] text-slate-400 truncate">
-                        {song.artist}
-                      </div>
-                    </div>
-                    {song.url && (
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-2xl font-extrabold text-white">
+                    {displayName}
+                  </h1>
+                  {pronouns && (
+                    <span className="text-xs text-slate-400">{pronouns}</span>
+                  )}
+                  {gender && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                      {gender}
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs font-mono font-semibold text-orange-300 mt-0.5">
+                  @{targetHandle}
+                </div>
+                {bio && (
+                  <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-2xl">
+                    {bio}
+                  </p>
+                )}
+                {focusGoal && (
+                  <div className="mt-2 inline-flex items-center gap-1.5 text-xs text-orange-300">
+                    <Target className="w-3.5 h-3.5" />
+                    {focusGoal}
+                  </div>
+                )}
+                {links.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {links.map((lk, idx) => (
                       <a
-                        href={song.url}
+                        key={`${lk.url}-${idx}`}
+                        href={lk.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-300"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-sky-300"
                       >
-                        <ExternalLink className="w-3 h-3" />
+                        <Link2 className="w-3 h-3" />
+                        {lk.label}
                       </a>
-                    )}
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 space-y-3">
+              <h2 className="text-sm font-bold text-white">
+                Companions ({myPets.length})
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {myPets.map((pet) => (
+                  <div
+                    key={pet.id}
+                    className={`rounded-2xl bg-[#0d1326] border p-3 text-center ${
+                      pet.id === activePetId
+                        ? "border-orange-400/60"
+                        : "border-white/10"
+                    }`}
+                  >
+                    <div className="h-16 flex items-center justify-center">
+                      {pet.preview_image_url ? (
+                        <img
+                          src={pet.preview_image_url}
+                          alt={pet.name}
+                          className="w-14 h-14 object-contain"
+                        />
+                      ) : (
+                        <Sparkles
+                          className="w-6 h-6"
+                          style={{ color: pet.accent_color }}
+                        />
+                      )}
+                    </div>
+                    <div className="text-xs font-semibold text-white mt-1 truncate">
+                      {pet.name}
+                    </div>
+                    <span
+                      className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full border ${
+                        RARITY_META[pet.rarity].badgeClass
+                      }`}
+                    >
+                      {pet.id === activePetId
+                        ? "● Active"
+                        : RARITY_META[pet.rarity].label}
+                    </span>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          <div className="pt-4 border-t border-white/10 space-y-3">
-            <h2 className="text-sm font-bold text-white">
-              Companions ({myPets.length})
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {myPets.map((pet) => (
-                <div
-                  key={pet.id}
-                  className={`rounded-2xl bg-[#0d1326] border p-3 text-center ${
-                    pet.id === activePetId
-                      ? "border-orange-400/60"
-                      : "border-white/10"
-                  }`}
-                >
-                  <div className="h-16 flex items-center justify-center">
-                    {pet.preview_image_url ? (
-                      <img
-                        src={pet.preview_image_url}
-                        alt={pet.name}
-                        className="w-14 h-14 object-contain"
-                      />
-                    ) : (
-                      <Sparkles
-                        className="w-6 h-6"
-                        style={{ color: pet.accent_color }}
-                      />
-                    )}
-                  </div>
-                  <div className="text-xs font-semibold text-white mt-1 truncate">
-                    {pet.name}
-                  </div>
-                  <span
-                    className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full border ${
-                      RARITY_META[pet.rarity].badgeClass
-                    }`}
-                  >
-                    {pet.id === activePetId
-                      ? "● Active"
-                      : RARITY_META[pet.rarity].label}
-                  </span>
-                </div>
-              ))}
             </div>
           </div>
         </div>

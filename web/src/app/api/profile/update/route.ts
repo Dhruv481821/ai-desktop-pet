@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-function toAutoHandle(displayName: string): string {
-  const raw = (displayName || "foxpetuser")
+function sanitizeHandle(raw: string): string {
+  const clean = raw
     .trim()
+    .replace(/^@+/, "")
     .toLowerCase()
     .replace(/\s+/g, "_")
     .replace(/[^a-z0-9_.-]/g, "");
-  return raw.slice(0, 32) || "foxpetuser";
+  return clean.slice(0, 32) || "foxpetuser";
 }
 
 async function uploadAvatarToStorage(
@@ -20,11 +21,15 @@ async function uploadAvatarToStorage(
   if (!match) {
     throw new Error("Invalid image format.");
   }
-  const ext = match[1].toLowerCase() === "png" ? "png" : match[1].toLowerCase() === "webp" ? "webp" : "jpg";
+  const ext =
+    match[1].toLowerCase() === "png"
+      ? "png"
+      : match[1].toLowerCase() === "webp"
+      ? "webp"
+      : "jpg";
   const contentType = `image/${ext === "jpg" ? "jpeg" : ext}`;
   const buffer = Buffer.from(match[2], "base64");
 
-  // Ensure public avatars bucket exists (safe if already created)
   await admin.storage.createBucket("avatars", { public: true }).catch(() => null);
 
   const filePath = `${userId}.${ext}`;
@@ -62,9 +67,15 @@ export async function POST(req: Request) {
 
     const body = (await req.json()) as {
       displayName?: string;
+      username?: string;
+      pronouns?: string;
+      gender?: string;
       bio?: string;
       focusGoal?: string;
       avatarUrl?: string;
+      links?: { label?: string; url?: string }[];
+      bannerTheme?: string;
+      bannerMusic?: { title?: string; artist?: string; url?: string };
     };
 
     const displayName = (body.displayName ?? "").trim().slice(0, 50);
@@ -75,9 +86,33 @@ export async function POST(req: Request) {
       );
     }
 
-    const autoUsername = toAutoHandle(displayName);
+    const finalUsername = sanitizeHandle(body.username?.trim() || displayName);
+    const pronouns = (body.pronouns ?? "").trim().slice(0, 30);
+    const gender = (body.gender ?? "").trim().slice(0, 30);
     const bio = (body.bio ?? "").trim().slice(0, 240);
     const focusGoal = (body.focusGoal ?? "").trim().slice(0, 100);
+    const bannerTheme = (body.bannerTheme ?? "sunset").trim().slice(0, 24);
+
+    const safeLinks = Array.isArray(body.links)
+      ? body.links
+          .slice(0, 4)
+          .map((l) => ({
+            label: (l.label ?? "").trim().slice(0, 24),
+            url: (l.url ?? "").trim().slice(0, 160),
+          }))
+          .filter((l) => l.label && /^https?:\/\//i.test(l.url))
+      : undefined;
+
+    const safeMusic = body.bannerMusic
+      ? {
+          title: (body.bannerMusic.title ?? "").trim().slice(0, 60),
+          artist: (body.bannerMusic.artist ?? "").trim().slice(0, 50),
+          url: /^https?:\/\//i.test((body.bannerMusic.url ?? "").trim())
+            ? (body.bannerMusic.url ?? "").trim().slice(0, 160)
+            : "",
+        }
+      : undefined;
+
     let finalAvatarUrl =
       typeof body.avatarUrl === "string" ? body.avatarUrl.trim() : undefined;
 
@@ -91,11 +126,14 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      finalAvatarUrl = await uploadAvatarToStorage(admin, user.id, finalAvatarUrl);
+      finalAvatarUrl = await uploadAvatarToStorage(
+        admin,
+        user.id,
+        finalAvatarUrl
+      );
     }
 
-    // Enforce universal uniqueness across all users for both display_name and @username
-    const normalizedDisplay = displayName.toLowerCase();
+    // Enforce universal uniqueness for @username
     let page = 1;
     while (page <= 10) {
       const { data: listRes, error: listErr } =
@@ -104,24 +142,17 @@ export async function POST(req: Request) {
 
       const conflict = listRes.users.find((other) => {
         if (other.id === user.id) return false;
-        const otherName =
-          typeof other.user_metadata?.display_name === "string"
-            ? other.user_metadata.display_name.trim().toLowerCase()
-            : "";
         const otherHandle =
           typeof other.user_metadata?.username === "string"
             ? other.user_metadata.username.trim().toLowerCase()
             : "";
-        return (
-          (otherName && otherName === normalizedDisplay) ||
-          (otherHandle && otherHandle === autoUsername)
-        );
+        return Boolean(otherHandle && otherHandle === finalUsername);
       });
 
       if (conflict) {
         return NextResponse.json(
           {
-            error: `The name "${displayName}" (@${autoUsername}) is already taken. Please choose a unique name.`,
+            error: `Username @${finalUsername} is already taken. Please choose another.`,
           },
           { status: 409 }
         );
@@ -131,7 +162,6 @@ export async function POST(req: Request) {
       page += 1;
     }
 
-    // Keep user_metadata strictly lean so auth cookies never exceed Vercel header limits
     const prevMeta = { ...(user.user_metadata ?? {}) };
     delete prevMeta.highlight_images;
     delete prevMeta.connected_apps;
@@ -140,12 +170,21 @@ export async function POST(req: Request) {
     const updatedMeta: Record<string, unknown> = {
       ...prevMeta,
       display_name: displayName,
-      username: autoUsername,
+      username: finalUsername,
+      pronouns,
+      gender,
       bio,
       focus_goal: focusGoal,
+      banner_theme: bannerTheme,
     };
     if (finalAvatarUrl !== undefined) {
       updatedMeta.avatar_url = finalAvatarUrl;
+    }
+    if (safeLinks !== undefined) {
+      updatedMeta.links = safeLinks;
+    }
+    if (safeMusic !== undefined) {
+      updatedMeta.banner_music = safeMusic;
     }
 
     const { error: updateErr } = await admin.auth.admin.updateUserById(user.id, {
@@ -156,16 +195,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: updateErr.message }, { status: 400 });
     }
 
-    // Refresh session cookie immediately with slim metadata
     await supabase.auth.refreshSession();
 
     return NextResponse.json({
       ok: true,
       displayName,
-      username: autoUsername,
+      username: finalUsername,
+      pronouns,
+      gender,
       bio,
       focusGoal,
       avatarUrl: finalAvatarUrl,
+      links: safeLinks,
+      bannerTheme,
+      bannerMusic: safeMusic,
     });
   } catch (err) {
     return NextResponse.json(

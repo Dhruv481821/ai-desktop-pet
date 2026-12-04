@@ -32,7 +32,7 @@ export default function AuthPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/profile`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/`,
       },
     });
     if (error) {
@@ -56,7 +56,7 @@ export default function AuthPage() {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/profile`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
         },
       });
       setLoading(false);
@@ -76,14 +76,14 @@ export default function AuthPage() {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/profile`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
         },
       });
       setLoading(false);
       if (error) {
         setMessage({ type: "err", text: error.message });
       } else if (data.session) {
-        router.push("/profile");
+        router.push("/");
         router.refresh();
       } else {
         setMessage({
@@ -102,7 +102,7 @@ export default function AuthPage() {
     if (error) {
       setMessage({ type: "err", text: error.message });
     } else {
-      router.push("/profile");
+      router.push("/");
       router.refresh();
     }
   }

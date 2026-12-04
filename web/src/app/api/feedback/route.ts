@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const VALID_CATEGORIES = new Set([
   "feature",
@@ -36,17 +35,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
   const admin = createSupabaseAdminClient();
-
-  let userId: string | null = null;
-  if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    userId = user?.id ?? null;
-  }
-
   if (!admin) {
     return NextResponse.json(
       { error: "Server storage is not configured yet." },
@@ -55,7 +44,7 @@ export async function POST(request: Request) {
   }
 
   const { error } = await admin.from("user_feedback").insert({
-    user_id: userId,
+    user_id: null,
     name: name.slice(0, 80),
     email: email ? email.slice(0, 120) : null,
     category,
@@ -74,6 +63,6 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     ok: true,
-    message: "Thank you! Your feedback was sent to the FoxPet AI team.",
+    message: "Thank you! Your feedback was received by the FoxPet AI team.",
   });
 }

@@ -61,6 +61,10 @@ export default async function HomePage() {
       : Promise.resolve(null),
   ]);
   const initialEmail = authUser?.email ?? null;
+  const initialAvatarUrl =
+    typeof authUser?.user_metadata?.avatar_url === "string"
+      ? authUser.user_metadata.avatar_url
+      : null;
   const initialActivePetId =
     typeof authUser?.user_metadata?.active_pet_id === "string" &&
     authUser.user_metadata.active_pet_id
@@ -225,7 +229,10 @@ export default async function HomePage() {
             </a>
           </nav>
 
-          <NavbarAuth initialEmail={initialEmail} />
+          <NavbarAuth
+            initialEmail={initialEmail}
+            initialAvatarUrl={initialAvatarUrl}
+          />
         </div>
       </header>
 

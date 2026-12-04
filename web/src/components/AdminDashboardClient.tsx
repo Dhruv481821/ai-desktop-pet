@@ -38,6 +38,15 @@ interface OrderRow {
   created_at: string;
 }
 
+interface FeedbackRow {
+  id: string;
+  name: string;
+  email: string | null;
+  category: string;
+  message: string;
+  created_at: string;
+}
+
 interface AdminDashboardClientProps {
   adminName: string;
   isHeadAdmin: boolean;
@@ -46,6 +55,7 @@ interface AdminDashboardClientProps {
   initialPets: PetCatalogItem[];
   promoClaims: PromoClaimRow[];
   recentOrders: OrderRow[];
+  feedbackList: FeedbackRow[];
 }
 
 export default function AdminDashboardClient({
@@ -56,6 +66,7 @@ export default function AdminDashboardClient({
   initialPets,
   promoClaims,
   recentOrders,
+  feedbackList,
 }: AdminDashboardClientProps) {
   const [pets, setPets] = useState<PetCatalogItem[]>(initialPets);
   const [delegatedAdmins, setDelegatedAdmins] = useState<string[]>(
@@ -549,6 +560,38 @@ export default function AdminDashboardClient({
               </div>
             )}
           </div>
+        </div>
+
+        {/* Community Feedback Inbox */}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6">
+          <h2 className="text-base font-bold text-white mb-3">
+            Community Feedback Inbox ({feedbackList.length})
+          </h2>
+          {feedbackList.length === 0 ? (
+            <p className="text-xs text-slate-400">No feedback messages yet.</p>
+          ) : (
+            <div className="space-y-2.5 text-xs max-h-80 overflow-y-auto pr-1">
+              {feedbackList.map((fb) => (
+                <div
+                  key={fb.id}
+                  className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-white">
+                      {fb.name}{" "}
+                      <span className="px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-300 text-[10px] ml-1 capitalize">
+                        {fb.category.replace("_", " ")}
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(fb.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-slate-300 leading-relaxed">{fb.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

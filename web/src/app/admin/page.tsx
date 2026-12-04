@@ -64,6 +64,7 @@ export default async function AdminPage() {
         initialPets={FALLBACK_PET_CATALOG}
         promoClaims={[]}
         recentOrders={[]}
+        feedbackList={[]}
       />
     );
   }
@@ -75,6 +76,7 @@ export default async function AdminPage() {
     { data: paidOrders },
     { data: recentOrders },
     { data: promoClaims, count: promoCount },
+    { data: feedbackRows },
     usersRes,
     delegatedAdmins,
   ] = await Promise.all([
@@ -95,6 +97,11 @@ export default async function AdminPage() {
       .select("user_id, pet_id, claim_number, claimed_at", { count: "exact" })
       .order("claim_number", { ascending: false })
       .limit(100),
+    admin
+      .from("user_feedback")
+      .select("id, name, email, category, message, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
     admin.auth.admin.listUsers({ page: 1, perPage: 200 }),
     getDelegatedAdmins(),
   ]);
@@ -129,6 +136,7 @@ export default async function AdminPage() {
       initialPets={(pets as PetCatalogItem[] | null) ?? FALLBACK_PET_CATALOG}
       promoClaims={promoClaims ?? []}
       recentOrders={recentOrders ?? []}
+      feedbackList={feedbackRows ?? []}
     />
   );
 }
