@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,6 +30,12 @@ export const metadata: Metadata = {
     "3D desktop mascot",
   ],
   authors: [{ name: "FoxPet AI" }],
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "FoxPet AI",
+  },
   icons: {
     icon: [
       { url: "/icon.png", type: "image/png", sizes: "256x256" },
@@ -78,6 +85,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-[#090d1a] text-slate-100 flex flex-col selection:bg-orange-500/30">
         {children}
+        <PwaManager />
       </body>
     </html>
   );

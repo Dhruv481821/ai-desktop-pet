@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   ArrowLeft,
   Loader2,
@@ -58,6 +59,7 @@ export default function MessagesClient({
   const [search, setSearch] = useState("");
   const [searchUsers, setSearchUsers] = useState<SearchUserItem[]>([]);
   const [activePeer, setActivePeer] = useState<{
+    id?: string;
     handle: string;
     name: string;
     avatarUrl: string | null;
@@ -67,7 +69,12 @@ export default function MessagesClient({
       (t) => t.handle === initialWithHandle.toLowerCase()
     );
     return found
-      ? { handle: found.handle, name: found.name, avatarUrl: found.avatarUrl }
+      ? {
+          id: found.peerId,
+          handle: found.handle,
+          name: found.name,
+          avatarUrl: found.avatarUrl,
+        }
       : {
           handle: initialWithHandle.toLowerCase(),
           name: `@${initialWithHandle.toLowerCase()}`,
@@ -79,6 +86,12 @@ export default function MessagesClient({
   const [loadingChat, setLoadingChat] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [peerOnline, setPeerOnline] = useState(false);
+  const [peerTyping, setPeerTyping] = useState(false);
+  const dmChannelRef = useRef<ReturnType<
+    NonNullable<ReturnType<typeof createSupabaseBrowserClient>>["channel"]
+  > | null>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const friendSet = useMemo(() => new Set(initialFriendIds), [initialFriendIds]);
@@ -125,7 +138,12 @@ export default function MessagesClient({
         if (!res.ok) return;
         const data = (await res.json()) as {
           messages?: ChatMessage[];
-          peer?: { handle: string; name: string; avatarUrl?: string | null };
+          peer?: {
+            id?: string;
+            handle: string;
+            name: string;
+            avatarUrl?: string | null;
+          };
         };
         if (!active) return;
         if (Array.isArray(data.messages)) {
@@ -143,6 +161,7 @@ export default function MessagesClient({
           setActivePeer((curr) =>
             curr && curr.handle === data.peer?.handle
               ? {
+                  id: data.peer.id ?? curr.id,
                   handle: data.peer.handle,
                   name: data.peer.name,
                   avatarUrl: data.peer.avatarUrl ?? curr.avatarUrl,
@@ -170,13 +189,60 @@ export default function MessagesClient({
     void loadMessages(true);
     const timer = setInterval(() => {
       void loadMessages(true);
-    }, 3000);
+    }, 15000);
 
     return () => {
       active = false;
       clearInterval(timer);
     };
   }, [activePeer?.handle]);
+
+  // Supabase Realtime (<100ms WebSocket Broadcast + Online/Typing Presence)
+  useEffect(() => {
+    setPeerOnline(false);
+    setPeerTyping(false);
+    if (!activePeer?.id) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    const pairKey =
+      myUserId < activePeer.id
+        ? `${myUserId}__${activePeer.id}`
+        : `${activePeer.id}__${myUserId}`;
+    const channel = supabase.channel(`dm:${pairKey}`, {
+      config: { presence: { key: myUserId } },
+    });
+
+    channel
+      .on("broadcast", { event: "new_message" }, ({ payload }) => {
+        const msg = payload as ChatMessage | undefined;
+        if (!msg || !msg.id) return;
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === msg.id)) return prev;
+          return [...prev, { ...msg, status: "sent" }];
+        });
+      })
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState<{
+          userId: string;
+          typing?: boolean;
+        }>();
+        const peerEntries = state[activePeer.id!] ?? [];
+        setPeerOnline(peerEntries.length > 0);
+        setPeerTyping(peerEntries.some((p) => Boolean(p.typing)));
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ userId: myUserId, typing: false });
+        }
+      });
+
+    dmChannelRef.current = channel;
+    return () => {
+      dmChannelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+  }, [activePeer?.id, myUserId]);
 
   // Poll inbox threads every 6s
   useEffect(() => {
@@ -257,6 +323,14 @@ export default function MessagesClient({
         error?: string;
       };
       if (res.ok && Array.isArray(data.messages)) {
+        const latest = data.messages[data.messages.length - 1];
+        if (latest && dmChannelRef.current) {
+          void dmChannelRef.current.send({
+            type: "broadcast",
+            event: "new_message",
+            payload: latest,
+          });
+        }
         setMessages((prev) => {
           const failedMsgs = prev.filter((m) => m.status === "failed" && m.id !== tempId);
           return [
@@ -523,8 +597,17 @@ export default function MessagesClient({
                     <p className="text-sm font-bold text-white truncate">
                       {activePeer.name}
                     </p>
-                    <p className="text-[11px] text-slate-400 truncate">
-                      @{activePeer.handle}
+                    <p className="text-[11px] text-slate-400 truncate flex items-center gap-1.5">
+                      <span>@{activePeer.handle}</span>
+                      {peerTyping ? (
+                        <span className="text-emerald-400 font-semibold animate-pulse">
+                          · typing...
+                        </span>
+                      ) : peerOnline ? (
+                        <span className="text-emerald-400 font-medium">
+                          · ● Online
+                        </span>
+                      ) : null}
                     </p>
                   </div>
                 </div>
@@ -622,7 +705,24 @@ export default function MessagesClient({
                 <input
                   type="text"
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    if (dmChannelRef.current) {
+                      void dmChannelRef.current.track({
+                        userId: myUserId,
+                        typing: true,
+                      });
+                      if (typingTimeoutRef.current) {
+                        clearTimeout(typingTimeoutRef.current);
+                      }
+                      typingTimeoutRef.current = setTimeout(() => {
+                        void dmChannelRef.current?.track({
+                          userId: myUserId,
+                          typing: false,
+                        });
+                      }, 1800);
+                    }
+                  }}
                   placeholder={`Message @${activePeer.handle}...`}
                   className="flex-1 rounded-full bg-white/5 border border-white/10 px-4 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500/60"
                 />

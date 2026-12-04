@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, User, UserPlus } from "lucide-react";
+import { showLocalPushNotification } from "@/components/PwaManager";
 
 type NotificationItem = {
   id: string;
@@ -54,6 +55,11 @@ export default function NavbarNotifications({
           const newest = nextItems.find((n) => !n.read);
           if (newest) {
             setToast(newest);
+            void showLocalPushNotification(
+              "New follower on FoxPet AI!",
+              `@${newest.actorHandle} ${newest.text}`,
+              `/u/@${encodeURIComponent(newest.actorHandle)}`
+            );
             setTimeout(() => {
               setToast((curr) => (curr?.id === newest.id ? null : curr));
             }, 5000);

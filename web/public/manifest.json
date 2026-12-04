@@ -1,0 +1,25 @@
+{
+  "name": "FoxPet AI — Focus & Companion App",
+  "short_name": "FoxPet AI",
+  "description": "Your 3D AI focus companion, Pomodoro timer, study rooms, and social pet community.",
+  "start_url": "/focus",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d1a",
+  "theme_color": "#090d1a",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -226,28 +226,28 @@ export default async function HomePage() {
               Pet Store
             </a>
             <a
-              href="#api-guide"
+              href="/focus"
               className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
             >
-              Free API Key
+              Focus
+            </a>
+            <a
+              href="/rooms"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
+              Rooms
+            </a>
+            <a
+              href="/feed"
+              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
+            >
+              Feed
             </a>
             <a
               href="#feedback"
               className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
             >
               Feedback
-            </a>
-            <a
-              href="/privacy"
-              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
-            >
-              Privacy
-            </a>
-            <a
-              href="/terms"
-              className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
-            >
-              Terms
             </a>
           </nav>
 

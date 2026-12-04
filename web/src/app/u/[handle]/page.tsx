@@ -180,6 +180,10 @@ export default async function PublicProfilePage({
                       {gender}
                     </span>
                   )}
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-semibold">
+                    Lv. {typeof meta.pet_level === "number" ? meta.pet_level : 1} ·{" "}
+                    {typeof meta.pet_mood === "string" ? meta.pet_mood : "Happy"}
+                  </span>
                 </div>
                 <div className="text-xs font-mono font-semibold text-orange-300 mt-0.5">
                   @{targetHandle}

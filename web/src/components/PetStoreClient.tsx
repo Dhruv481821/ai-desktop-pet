@@ -132,6 +132,35 @@ export default function PetStoreClient({
     }
   }
 
+  async function handleCoinUnlock(pet: PetCatalogItem) {
+    if (!userEmail) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setClaimingPetId(pet.id);
+    setPurchaseNotice(null);
+    try {
+      const res = await fetch("/api/economy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unlock_pet", petId: pet.id }),
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setUnlockedIds((prev) => new Set([...prev, pet.id]));
+        setPurchaseNotice(
+          `Unlocked ${pet.name} with ${json.cost} FoxCoins! 🪙 (${json.economy?.coins ?? 0} remaining)`
+        );
+      } else {
+        setPurchaseNotice(json.error || "Could not unlock with FoxCoins.");
+      }
+    } catch {
+      setPurchaseNotice("Network error while unlocking with FoxCoins.");
+    } finally {
+      setClaimingPetId(null);
+    }
+  }
+
   useEffect(() => {
     const navEntry = performance.getEntriesByType("navigation")[0] as
       | PerformanceNavigationTiming
@@ -669,6 +698,28 @@ export default function PetStoreClient({
                   </>
                 )}
               </button>
+
+              {!isUnlocked && !pet.is_free && pet.price_inr > 0 && !(canClaimFree && pet.rarity === "normal") && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleCoinUnlock(pet);
+                  }}
+                  disabled={claimingPetId === pet.id}
+                  className="mt-1.5 w-full py-1.5 px-3 rounded-xl text-[11px] font-semibold bg-white/5 hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-amber-300 transition cursor-pointer disabled:opacity-60"
+                >
+                  {claimingPetId === pet.id
+                    ? "Unlocking..."
+                    : `🪙 Unlock · ${
+                        pet.rarity === "super_rare"
+                          ? pet.price_inr * 8
+                          : pet.rarity === "rare"
+                            ? pet.price_inr * 6
+                            : pet.price_inr * 5
+                      } FoxCoins`}
+                </button>
+              )}
             </div>
           );
         })}

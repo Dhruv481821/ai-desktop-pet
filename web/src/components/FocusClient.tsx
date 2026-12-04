@@ -1,0 +1,508 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Coins,
+  Flame,
+  Music,
+  Pause,
+  Play,
+  RotateCcw,
+  Share2,
+  Sparkles,
+  Trophy,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { showLocalPushNotification } from "@/components/PwaManager";
+import type { UserEconomy } from "@/lib/economyStore";
+
+type SoundMode = "off" | "rain" | "lofi" | "brown";
+
+export default function FocusClient({
+  isSignedIn,
+  petName,
+  petImage,
+  initialEconomy,
+  initialCurrentLevelXp,
+  initialNextLevelXp,
+  initialStreak,
+}: {
+  isSignedIn: boolean;
+  petName: string;
+  petImage: string;
+  initialEconomy: UserEconomy;
+  initialCurrentLevelXp: number;
+  initialNextLevelXp: number;
+  initialStreak: number;
+}) {
+  const [economy, setEconomy] = useState<UserEconomy>(initialEconomy);
+  const [currentLevelXp, setCurrentLevelXp] = useState(initialCurrentLevelXp);
+  const [nextLevelXp, setNextLevelXp] = useState(initialNextLevelXp);
+  const [streak, setStreak] = useState(initialStreak);
+
+  const [presetMinutes, setPresetMinutes] = useState(25);
+  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
+  const [soundMode, setSoundMode] = useState<SoundMode>("off");
+  const [completing, setCompleting] = useState(false);
+  const [rewardBanner, setRewardBanner] = useState<string | null>(null);
+  const [sharedMoment, setSharedMoment] = useState(false);
+  const [taskNote, setTaskNote] = useState("Deep focus session");
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const stopAudioRef = useRef<(() => void) | null>(null);
+
+  // Countdown interval
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          setRunning(false);
+          void handleCompleteSession(presetMinutes);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [running, presetMinutes]);
+
+  // Web Audio API Ambient Focus Sound Synthesizer
+  useEffect(() => {
+    if (stopAudioRef.current) {
+      stopAudioRef.current();
+      stopAudioRef.current = null;
+    }
+    if (soundMode === "off") return;
+
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return;
+
+    const ctx = audioCtxRef.current ?? new Ctx();
+    audioCtxRef.current = ctx;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = 0.16;
+    masterGain.connect(ctx.destination);
+
+    if (soundMode === "rain" || soundMode === "brown") {
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 3.2;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = soundMode === "rain" ? "bandpass" : "lowpass";
+      filter.frequency.value = soundMode === "rain" ? 950 : 280;
+
+      noise.connect(filter);
+      filter.connect(masterGain);
+      noise.start();
+
+      stopAudioRef.current = () => {
+        try {
+          noise.stop();
+          noise.disconnect();
+          masterGain.disconnect();
+        } catch {
+          // ignore
+        }
+      };
+    } else if (soundMode === "lofi") {
+      // Warm ambient Fmaj7 pad
+      const freqs = [174.61, 220.0, 261.63, 329.63];
+      const oscs = freqs.map((f) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.value = 0.06;
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start();
+        return osc;
+      });
+      stopAudioRef.current = () => {
+        oscs.forEach((o) => {
+          try {
+            o.stop();
+            o.disconnect();
+          } catch {
+            // ignore
+          }
+        });
+        try {
+          masterGain.disconnect();
+        } catch {
+          // ignore
+        }
+      };
+    }
+
+    return () => {
+      if (stopAudioRef.current) {
+        stopAudioRef.current();
+        stopAudioRef.current = null;
+      }
+    };
+  }, [soundMode]);
+
+  const selectPreset = (mins: number) => {
+    setRunning(false);
+    setPresetMinutes(mins);
+    setSecondsLeft(mins * 60);
+    setRewardBanner(null);
+    setSharedMoment(false);
+  };
+
+  const handleCompleteSession = async (mins: number) => {
+    if (!isSignedIn) {
+      setRewardBanner("Session complete! Sign in to save XP, FoxCoins & Streak.");
+      return;
+    }
+    setCompleting(true);
+    try {
+      const res = await fetch("/api/economy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "complete_focus", minutes: mins }),
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setEconomy(json.economy);
+        setCurrentLevelXp(json.currentLevelXp ?? 0);
+        setNextLevelXp(json.nextLevelXp ?? 40);
+        if (typeof json.streak === "number") setStreak(json.streak);
+        const msg = `+${json.earnedCoins} FoxCoins 🪙 · +${json.earnedXp} XP${
+          json.leveledUp ? ` · LEVEL UP! Lv. ${json.economy.level} 🎉` : ""
+        }`;
+        setRewardBanner(msg);
+        void showLocalPushNotification(
+          `${petName} Focus Complete! 🔥`,
+          msg,
+          "/focus"
+        );
+      }
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  const handleShareMoment = async () => {
+    if (!isSignedIn || sharedMoment) return;
+    const text = `Just finished ${presetMinutes}m of "${taskNote.trim() || "Deep Focus"}" with ${petName} (Lv. ${economy.level}) 🔥`;
+    const res = await fetch("/api/feed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, petName, petImage, level: economy.level }),
+    });
+    if (res.ok) {
+      setSharedMoment(true);
+    }
+  };
+
+  const minsDisplay = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const secsDisplay = String(secondsLeft % 60).padStart(2, "0");
+  const xpRange = Math.max(1, nextLevelXp - currentLevelXp);
+  const xpProgress = Math.min(
+    100,
+    Math.max(0, Math.round(((economy.xp - currentLevelXp) / xpRange) * 100))
+  );
+
+  const auraClass =
+    economy.level >= 25
+      ? "ring-4 ring-amber-400/70 shadow-[0_0_40px_rgba(251,191,36,0.4)]"
+      : economy.level >= 15
+        ? "ring-4 ring-purple-400/60 shadow-[0_0_35px_rgba(192,132,252,0.35)]"
+        : economy.level >= 8
+          ? "ring-4 ring-sky-400/60 shadow-[0_0_30px_rgba(56,189,248,0.3)]"
+          : "ring-2 ring-orange-400/40 shadow-[0_0_25px_rgba(249,115,22,0.25)]";
+
+  return (
+    <div className="min-h-screen bg-[#070b16] text-slate-100 px-4 py-6 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.16),_transparent_55%)]">
+      <div className="max-w-xl mx-auto space-y-5">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Home
+          </Link>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+              <Coins className="w-3.5 h-3.5" />
+              {economy.coins}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-xs font-bold">
+              <Flame className="w-3.5 h-3.5" />
+              {streak}d
+            </span>
+          </div>
+        </div>
+
+        {/* Main Focus Card */}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-8 text-center space-y-6 shadow-2xl">
+          <div className="flex items-center justify-between text-xs">
+            <span className="px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 font-semibold">
+              Lv. {economy.level} · {economy.mood}
+            </span>
+            <span className="text-slate-400">
+              {economy.totalFocusMinutes} mins total
+            </span>
+          </div>
+
+          {/* Animated Pet Stage */}
+          <div className="flex flex-col items-center">
+            <div
+              className={`w-36 h-36 rounded-full bg-[#090d1a] flex items-center justify-center p-4 transition-transform ${
+                running ? "animate-bounce" : ""
+              } ${auraClass}`}
+              style={{ animationDuration: "2.8s" }}
+            >
+              <img
+                src={petImage}
+                alt={petName}
+                className="w-28 h-28 object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)]"
+              />
+            </div>
+            <h1 className="text-lg font-extrabold text-white mt-4">
+              {petName}
+            </h1>
+            <div className="w-48 mt-2">
+              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all"
+                  style={{ width: `${xpProgress}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-400 mt-1">
+                {economy.xp} XP · {xpProgress}% to Lv.{" "}
+                {Math.min(50, economy.level + 1)}
+              </p>
+            </div>
+          </div>
+
+          {/* Timer Display */}
+          <div className="text-5xl sm:text-6xl font-mono font-extrabold tracking-tight text-white">
+            {minsDisplay}:{secsDisplay}
+          </div>
+
+          {/* Task Input */}
+          <input
+            type="text"
+            value={taskNote}
+            onChange={(e) => setTaskNote(e.target.value)}
+            placeholder="What are you focusing on?"
+            className="w-full max-w-sm mx-auto block rounded-xl bg-white/5 border border-white/10 px-4 py-2 text-xs text-center text-white placeholder:text-slate-500 focus:outline-none focus:border-orange-500/50"
+          />
+
+          {/* Preset Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {[1, 15, 25, 50].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => selectPreset(m)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  presetMinutes === m
+                    ? "bg-orange-500 text-slate-950 font-bold"
+                    : "bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10"
+                }`}
+              >
+                {m === 1 ? "1m Quick" : `${m}m`}
+              </button>
+            ))}
+          </div>
+
+          {/* Controls */}
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setRunning((r) => !r)}
+              className="px-7 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-110 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-lg cursor-pointer"
+            >
+              {running ? (
+                <>
+                  <Pause className="w-4 h-4" /> Pause
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4" /> Start Focus
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectPreset(presetMinutes)}
+              title="Reset timer"
+              className="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              disabled={completing}
+              onClick={() => void handleCompleteSession(presetMinutes)}
+              className="px-4 py-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {completing ? "Saving..." : "Finish & Claim"}
+            </button>
+          </div>
+
+          {/* Ambient Sound Bar */}
+          <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-[11px] text-slate-400 inline-flex items-center gap-1 mr-1">
+              {soundMode === "off" ? (
+                <VolumeX className="w-3.5 h-3.5" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-orange-400" />
+              )}
+              Focus Audio:
+            </span>
+            {(
+              [
+                { id: "off", label: "Off" },
+                { id: "rain", label: "🌧️ Rain" },
+                { id: "lofi", label: "🎵 Lo-Fi Pad" },
+                { id: "brown", label: "🌊 Brown Noise" },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSoundMode(s.id)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
+                  soundMode === s.id
+                    ? "bg-indigo-500/25 border border-indigo-400/50 text-indigo-200"
+                    : "bg-white/5 border border-white/10 text-slate-400 hover:text-white"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {rewardBanner && (
+            <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/35 p-4 space-y-2">
+              <p className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
+                <Sparkles className="w-4 h-4" />
+                {rewardBanner}
+              </p>
+              {isSignedIn && (
+                <div className="flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleShareMoment}
+                    disabled={sharedMoment}
+                    className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-orange-400" />
+                    {sharedMoment ? "Shared to Feed ✓" : "Share Mini-Moment"}
+                  </button>
+                  <Link
+                    href="/feed"
+                    className="px-3.5 py-1.5 rounded-xl bg-orange-500/20 text-xs font-semibold text-orange-300"
+                  >
+                    View Feed →
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Daily Quests Card */}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              Daily Quests (Earn FoxCoins 🪙)
+            </h2>
+            <Link
+              href="/#pet-store"
+              className="text-xs font-semibold text-orange-300 hover:underline"
+            >
+              Spend Coins →
+            </Link>
+          </div>
+          <div className="space-y-2 text-xs">
+            {[
+              {
+                done: economy.quests.focus_session,
+                label: "Complete 1 Focus Session",
+                reward: "+30 🪙",
+              },
+              {
+                done: economy.quests.streak_checkin,
+                label: "Keep Daily Focus Streak Alive",
+                reward: "+20 XP",
+              },
+            ].map((q) => (
+              <div
+                key={q.label}
+                className="flex items-center justify-between rounded-xl bg-white/5 px-3.5 py-2.5 border border-white/5"
+              >
+                <span className="flex items-center gap-2 text-slate-200">
+                  <CheckCircle2
+                    className={`w-4 h-4 ${
+                      q.done ? "text-emerald-400" : "text-slate-600"
+                    }`}
+                  />
+                  {q.label}
+                </span>
+                <span className="font-semibold text-amber-300">{q.reward}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Mobile Nav */}
+        <div className="grid grid-cols-3 gap-2 text-center text-xs font-semibold">
+          <Link
+            href="/rooms"
+            className="py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200"
+          >
+            🎧 Focus Rooms
+          </Link>
+          <Link
+            href="/feed"
+            className="py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200"
+          >
+            🔥 Mini-Moments
+          </Link>
+          <Link
+            href="/messages"
+            className="py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200"
+          >
+            💬 Messages
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

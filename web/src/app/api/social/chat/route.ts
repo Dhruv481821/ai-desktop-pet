@@ -54,6 +54,7 @@ export async function GET(req: Request) {
     meId: user.id,
     messages,
     peer: {
+      id: targetUser.id,
       handle: peerHandle,
       name: peerName,
       avatarUrl: peerAvatarUrl,
@@ -119,6 +120,7 @@ export async function POST(req: Request) {
     meId: user.id,
     messages,
     peer: {
+      id: targetUser.id,
       handle: peerHandle,
       name: peerName,
       avatarUrl: peerAvatarUrl,

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
+import { showLocalPushNotification } from "@/components/PwaManager";
 
 type InboxThreadSummary = {
   peerId: string;
@@ -42,6 +43,11 @@ export default function NavbarMessages({
           const newest = (data.threads ?? []).find((t) => t.unreadCount > 0);
           if (newest) {
             setToast(newest);
+            void showLocalPushNotification(
+              `New message from ${newest.name}`,
+              newest.lastMessage,
+              `/messages?with=${encodeURIComponent(newest.handle)}`
+            );
             setTimeout(() => {
               setToast((curr) =>
                 curr?.peerId === newest.peerId ? null : curr
