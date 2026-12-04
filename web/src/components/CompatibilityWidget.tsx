@@ -65,7 +65,8 @@ export default function CompatibilityWidget({
               Vibe &amp; Companion Compatibility
             </h2>
             <p className="text-xs text-slate-400">
-              Compare your pets, focus vibe, and connected apps with any @user.
+              Enter any friend&apos;s @username (from their Share Profile link) to
+              compare pets &amp; focus vibe!
             </p>
           </div>
         </div>
