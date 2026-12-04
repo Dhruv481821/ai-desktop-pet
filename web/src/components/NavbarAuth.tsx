@@ -68,7 +68,7 @@ export default function NavbarAuth({ initialEmail = null }: NavbarAuthProps) {
     return (
       <a
         href="/profile"
-        title={`Profile (${email})`}
+        title="My Profile"
         aria-label="Profile"
         className="w-9 h-9 rounded-full bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 flex items-center justify-center text-orange-300 transition shrink-0"
       >

@@ -3,12 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CompatibilityWidget from "@/components/CompatibilityWidget";
 import PetPowerControl from "@/components/PetPowerControl";
-import {
-  controlDesktopPet,
-  getDesktopPetStatus,
-  pushAuthToDesktopPet,
-} from "@/lib/desktopBridge";
+import { pushAuthToDesktopPet } from "@/lib/desktopBridge";
 import {
   ArrowLeft,
   Camera,
@@ -16,36 +13,23 @@ import {
   CheckCircle2,
   Copy,
   Crown,
-  Disc3,
   Edit3,
   ExternalLink,
-  Link2,
+  ImagePlus,
   LogOut,
-  Maximize2,
   Music,
   Plus,
-  Receipt,
   Save,
   Share2,
   Shield,
   Sparkles,
   Target,
   Trash2,
-  Tv,
   User,
   X,
 } from "lucide-react";
 import { RARITY_META, type PetCatalogItem } from "@/lib/pets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-
-interface OrderRow {
-  id: string;
-  item_type: string;
-  pet_id: string | null;
-  amount_paise: number;
-  status: string;
-  created_at: string;
-}
 
 export interface ConnectedApps {
   spotify?: string;
@@ -73,6 +57,7 @@ interface ProfileClientProps {
     focusGoal?: string;
     connectedApps?: ConnectedApps;
     favoriteSongs?: FavoriteSong[];
+    highlightImages?: Record<string, string>;
   };
   isAdmin: boolean;
   vipActive: boolean;
@@ -82,7 +67,7 @@ interface ProfileClientProps {
   allPets: PetCatalogItem[];
   promoRemaining: number;
   promoClaim: { pet_id: string; claim_number: number } | null;
-  orders: OrderRow[];
+  orders: unknown[];
 }
 
 function toAutoHandle(displayName: string, fallbackEmail: string): string {
@@ -94,32 +79,47 @@ function toAutoHandle(displayName: string, fallbackEmail: string): string {
   return raw.slice(0, 32) || "foxpetuser";
 }
 
-function resizeImageToDataUrl(file: File): Promise<string> {
+async function resizeImageToDataUrl(file: File): Promise<string> {
+  const size = 192;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable.");
+
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const minDim = Math.min(bitmap.width, bitmap.height);
+      const sx = (bitmap.width - minDim) / 2;
+      const sy = (bitmap.height - minDim) / 2;
+      ctx.drawImage(bitmap, sx, sy, minDim, minDim, 0, 0, size, size);
+      bitmap.close();
+      return canvas.toDataURL("image/jpeg", 0.84);
+    } catch {
+      // Fallback to ObjectURL <img> loader
+    }
+  }
+
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Could not read image file."));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("Invalid image file."));
-      img.onload = () => {
-        const size = 192;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("Canvas not available."));
-          return;
-        }
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
         const minDim = Math.min(img.width, img.height);
         const sx = (img.width - minDim) / 2;
         const sy = (img.height - minDim) / 2;
         ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
         resolve(canvas.toDataURL("image/jpeg", 0.84));
-      };
-      img.src = String(reader.result);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Please choose a JPG, PNG, or WebP image."));
+    };
+    img.src = objectUrl;
   });
 }
 
@@ -127,6 +127,42 @@ function toSafeHttpUrl(val: string, prefix: string): string {
   const trimmed = val.trim();
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `${prefix}${encodeURIComponent(trimmed.replace(/^@+/, ""))}`;
+}
+
+function AppBrandIcon({
+  appKey,
+  connected,
+}: {
+  appKey: keyof ConnectedApps;
+  connected: boolean;
+}) {
+  const dim = connected ? "opacity-100" : "opacity-60";
+  if (appKey === "spotify") {
+    return (
+      <svg viewBox="0 0 24 24" className={`w-7 h-7 text-[#1DB954] ${dim}`} fill="currentColor">
+        <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.52 17.34c-.24.36-.66.48-1.02.24-2.82-1.74-6.36-2.1-10.56-1.14-.42.12-.78-.18-.9-.54-.12-.42.18-.78.54-.9 4.56-1.02 8.52-.6 11.64 1.32.42.18.48.66.3 1.02zm1.44-3.3c-.3.42-.84.6-1.26.3-3.24-1.98-8.16-2.58-11.94-1.38-.48.12-.96-.12-1.08-.6-.12-.48.12-.96.6-1.08 4.38-1.32 9.78-.66 13.5 1.62.42.18.54.78.18 1.14zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.3c-.54.18-1.14-.12-1.32-.66-.18-.54.12-1.14.66-1.32 4.26-1.26 11.28-1.02 15.72 1.62.48.3.66.96.36 1.44-.3.42-.96.6-1.5.3z" />
+      </svg>
+    );
+  }
+  if (appKey === "youtube") {
+    return (
+      <svg viewBox="0 0 24 24" className={`w-7 h-7 text-[#FF0000] ${dim}`} fill="currentColor">
+        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
+      </svg>
+    );
+  }
+  if (appKey === "github") {
+    return (
+      <svg viewBox="0 0 24 24" className={`w-7 h-7 text-white ${dim}`} fill="currentColor">
+        <path d="M12 .5A12 12 0 0 0 8.2 23.9c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className={`w-7 h-7 text-[#5865F2] ${dim}`} fill="currentColor">
+      <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.7 1.4a18.2 18.2 0 0 0-5.4 0L8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9 .1 13.5.4 17.9a20 20 0 0 0 6 3l1.3-2.1a13 13 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 11.6 0l.5.4a13 13 0 0 1-2 .9l1.3 2.1a20 20 0 0 0 6-3c.4-5.1-.7-9.6-3.3-13.5zM8.5 15.2c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2zm7 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2z" />
+    </svg>
+  );
 }
 
 export default function ProfileClient({
@@ -137,10 +173,10 @@ export default function ProfileClient({
   initialActivePetId,
   unlockedPetIds: initialUnlocked,
   allPets,
-  orders,
 }: ProfileClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const highlightFileRef = useRef<HTMLInputElement | null>(null);
   const [unlockedIds] = useState<string[]>(initialUnlocked);
   const [activePetId, setActivePetId] = useState<string>(initialActivePetId);
   const [equipBusyId, setEquipBusyId] = useState<string | null>(null);
@@ -148,8 +184,6 @@ export default function ProfileClient({
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [desktopAutoSynced, setDesktopAutoSynced] = useState(false);
-  const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
-  const [sizeNotice, setSizeNotice] = useState<string | null>(null);
 
   // Editable Profile Details
   const [editingProfile, setEditingProfile] = useState(false);
@@ -172,17 +206,20 @@ export default function ProfileClient({
     text: string;
   } | null>(null);
 
-  // Connected Favorite Apps (Highlights row)
+  // Connected Favorite Apps & Custom Highlight Cover Images
   const [connectedApps, setConnectedApps] = useState<ConnectedApps>(
     user.connectedApps ?? {}
   );
+  const [highlightImages, setHighlightImages] = useState<
+    Record<string, string>
+  >(user.highlightImages ?? {});
   const [activeHighlightApp, setActiveHighlightApp] = useState<
     keyof ConnectedApps | null
   >(null);
   const [appInput, setAppInput] = useState("");
   const [appSaving, setAppSaving] = useState(false);
 
-  // Favorite Spotify Songs (shown when Spotify is connected)
+  // Favorite Spotify Songs
   const [favoriteSongs, setFavoriteSongs] = useState<FavoriteSong[]>(
     user.favoriteSongs ?? []
   );
@@ -193,23 +230,17 @@ export default function ProfileClient({
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
-    if (supabase) {
-      supabase.auth.getSession().then(({ data }) => {
-        const token = data.session?.access_token;
-        if (token) {
-          pushAuthToDesktopPet({
-            accessToken: token,
-            email: user.email,
-            activePetId: initialActivePetId,
-          }).then((ok) => {
-            if (ok) setDesktopAutoSynced(true);
-          });
-        }
-      });
-    }
-    getDesktopPetStatus().then((st) => {
-      if (st?.size === "small" || st?.size === "medium" || st?.size === "large") {
-        setPetSize(st.size);
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      const token = data.session?.access_token;
+      if (token) {
+        pushAuthToDesktopPet({
+          accessToken: token,
+          email: user.email,
+          activePetId: initialActivePetId,
+        }).then((ok) => {
+          if (ok) setDesktopAutoSynced(true);
+        });
       }
     });
   }, [initialActivePetId, user.email]);
@@ -223,27 +254,10 @@ export default function ProfileClient({
     () => allPets.find((p) => p.id === activePetId) ?? myPets[0] ?? null,
     [allPets, activePetId, myPets]
   );
-  const totalSpentInr = useMemo(
-    () =>
-      orders
-        .filter((o) => o.status === "paid" || o.status === "captured")
-        .reduce((sum, o) => sum + Math.round((o.amount_paise || 0) / 100), 0),
-    [orders]
-  );
   const connectedCount = useMemo(
     () => Object.values(connectedApps).filter(Boolean).length,
     [connectedApps]
   );
-  const memberSince = useMemo(() => {
-    if (!user.createdAt) return "Recently joined";
-    const d = new Date(user.createdAt);
-    if (Number.isNaN(d.getTime())) return "Recently joined";
-    return d.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  }, [user.createdAt]);
 
   async function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -271,13 +285,58 @@ export default function ProfileClient({
           text: json.error || "Could not save photo.",
         });
       }
-    } catch {
+    } catch (err) {
       setProfileNotice({
         type: "err",
-        text: "Could not process that image file.",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Please choose a JPG, PNG, or WebP image.",
       });
     } finally {
       e.target.value = "";
+    }
+  }
+
+  async function handleHighlightImageSelect(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file || !activeHighlightApp) return;
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      const nextImages = { ...highlightImages, [activeHighlightApp]: dataUrl };
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        const { error } = await supabase.auth.updateUser({
+          data: { highlight_images: nextImages },
+        });
+        if (!error) {
+          setHighlightImages(nextImages);
+          setProfileNotice({ type: "ok", text: "Highlight image updated ✓" });
+          setTimeout(() => setProfileNotice(null), 2500);
+        }
+      }
+    } catch (err) {
+      setProfileNotice({
+        type: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Please choose a JPG, PNG, or WebP image.",
+      });
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function handleRemoveHighlightImage(appKey: keyof ConnectedApps) {
+    const nextImages = { ...highlightImages };
+    delete nextImages[appKey];
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.updateUser({ data: { highlight_images: nextImages } });
+      setHighlightImages(nextImages);
     }
   }
 
@@ -443,17 +502,6 @@ export default function ProfileClient({
     }
   }
 
-  async function handleResizeDesktop(sz: "small" | "medium" | "large") {
-    setPetSize(sz);
-    const ok = await controlDesktopPet("set_size", { size: sz });
-    setSizeNotice(
-      ok
-        ? `Live pet resized to ${sz.toUpperCase()} ✓`
-        : "Launch your Desktop Pet to apply live resize"
-    );
-    setTimeout(() => setSizeNotice(null), 3000);
-  }
-
   async function handleEquipPet(petId: string) {
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
@@ -485,39 +533,34 @@ export default function ProfileClient({
     placeholder: string;
     urlPrefix: string;
     ringClass: string;
-    icon: typeof Music;
   }[] = [
     {
       key: "spotify",
       label: "Spotify",
       placeholder: "Spotify username or profile URL",
       urlPrefix: "https://open.spotify.com/user/",
-      ringClass: "from-emerald-400 to-teal-500 text-emerald-300",
-      icon: Disc3,
+      ringClass: "from-emerald-400 to-teal-500",
     },
     {
       key: "youtube",
       label: "YouTube",
       placeholder: "@channel or YouTube URL",
       urlPrefix: "https://youtube.com/@",
-      ringClass: "from-rose-400 to-red-500 text-rose-300",
-      icon: Tv,
+      ringClass: "from-rose-400 to-red-500",
     },
     {
       key: "github",
       label: "GitHub",
       placeholder: "GitHub username or URL",
       urlPrefix: "https://github.com/",
-      ringClass: "from-slate-300 to-slate-500 text-slate-200",
-      icon: Link2,
+      ringClass: "from-slate-300 to-slate-500",
     },
     {
       key: "discord",
       label: "Discord",
       placeholder: "Discord handle (e.g. dhruv#1234)",
       urlPrefix: "https://discord.com/users/",
-      ringClass: "from-indigo-400 to-violet-500 text-indigo-300",
-      icon: Sparkles,
+      ringClass: "from-indigo-400 to-violet-500",
     },
   ];
 
@@ -560,7 +603,7 @@ export default function ProfileClient({
           </div>
         </div>
 
-        {/* Instagram-style Left-to-Right Profile Header Card */}
+        {/* Clean Instagram-style Left-to-Right Profile Card */}
         <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-8 shadow-xl">
           <div className="flex flex-col sm:flex-row items-start gap-6 sm:gap-10">
             {/* LEFT: Circular Profile Photo */}
@@ -568,7 +611,7 @@ export default function ProfileClient({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={handleAvatarSelect}
                 className="hidden"
               />
@@ -601,7 +644,7 @@ export default function ProfileClient({
               </button>
             </div>
 
-            {/* RIGHT: @username, Stats, Display Name, Bio, Focus Goal */}
+            {/* RIGHT: @username, Stats, Display Name, Bio, Focus Goal (NO email, NO status clutter) */}
             <div className="flex-1 min-w-0 w-full">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <button
@@ -616,28 +659,14 @@ export default function ProfileClient({
                     <Copy className="w-3.5 h-3.5 text-slate-400" />
                   )}
                 </button>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" />
-                  Verified
-                </span>
-                {vipActive ? (
+                {vipActive && (
                   <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1">
                     <Crown className="w-3 h-3" />
                     {vipPlan}
                   </span>
-                ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-slate-300 text-[11px] font-medium">
-                    Free Starter
-                  </span>
-                )}
-                {isAdmin && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[11px] font-semibold">
-                    ADMIN
-                  </span>
                 )}
               </div>
 
-              {/* Instagram-style inline stats */}
               <div className="mt-3 flex flex-wrap items-center gap-6 text-sm">
                 <div>
                   <span className="font-bold text-white">{myPets.length}</span>{" "}
@@ -645,7 +674,7 @@ export default function ProfileClient({
                 </div>
                 <div>
                   <span className="font-bold text-white">{connectedCount}</span>{" "}
-                  <span className="text-slate-400">connected apps</span>
+                  <span className="text-slate-400">apps</span>
                 </div>
                 <div>
                   <span className="font-bold text-white">
@@ -655,7 +684,6 @@ export default function ProfileClient({
                 </div>
               </div>
 
-              {/* Display Name + Bio + Focus Goal */}
               <div className="mt-3 space-y-1">
                 <div className="text-sm font-bold text-white">
                   {displayName}
@@ -667,12 +695,9 @@ export default function ProfileClient({
                     </span>
                   )}
                 </p>
-                <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1.5 text-orange-300">
-                    <Target className="w-3.5 h-3.5" />
-                    {focusGoal}
-                  </span>
-                  <span>· Member since {memberSince}</span>
+                <div className="pt-1 flex items-center gap-1.5 text-xs text-orange-300">
+                  <Target className="w-3.5 h-3.5 shrink-0" />
+                  <span>{focusGoal}</span>
                 </div>
               </div>
             </div>
@@ -710,7 +735,7 @@ export default function ProfileClient({
             </div>
           )}
 
-          {/* Edit Profile Panel (NO manual @ input — auto-generated universally unique @username!) */}
+          {/* Edit Profile Form */}
           {editingProfile && (
             <form
               onSubmit={handleSaveProfile}
@@ -794,22 +819,29 @@ export default function ProfileClient({
             </form>
           )}
 
-          {/* Instagram-style Circular Highlights Row for Connected Apps */}
+          {/* Circular Highlights Row (Auto App Logos + Custom Highlight Photo Upload) */}
           <div className="mt-7 pt-6 border-t border-white/10">
+            <input
+              ref={highlightFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleHighlightImageSelect}
+              className="hidden"
+            />
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                App Highlights
+                Highlights
               </span>
               <span className="text-[11px] text-slate-400">
-                Tap any circle to connect or edit
+                Connect apps or set your own cover image
               </span>
             </div>
 
             <div className="flex items-center gap-5 overflow-x-auto pb-2">
               {appDefs.map((app) => {
-                const Icon = app.icon;
                 const val = connectedApps[app.key] ?? "";
                 const isConnected = Boolean(val);
+                const customImg = highlightImages[app.key];
                 return (
                   <button
                     key={app.key}
@@ -822,21 +854,23 @@ export default function ProfileClient({
                   >
                     <div
                       className={`w-16 h-16 rounded-full p-[2.5px] transition ${
-                        isConnected
+                        isConnected || customImg
                           ? `bg-gradient-to-tr ${app.ringClass}`
                           : "bg-white/15 group-hover:bg-white/30"
                       }`}
                     >
-                      <div className="w-full h-full rounded-full bg-[#0d1326] flex items-center justify-center relative">
-                        <Icon
-                          className={`w-6 h-6 ${
-                            isConnected ? "" : "text-slate-400"
-                          }`}
-                        />
-                        {isConnected && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center border-2 border-[#11172a]">
-                            <Check className="w-2.5 h-2.5" />
-                          </span>
+                      <div className="w-full h-full rounded-full bg-[#0d1326] flex items-center justify-center relative overflow-hidden">
+                        {customImg ? (
+                          <img
+                            src={customImg}
+                            alt={app.label}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <AppBrandIcon
+                            appKey={app.key}
+                            connected={isConnected}
+                          />
                         )}
                       </div>
                     </div>
@@ -847,7 +881,6 @@ export default function ProfileClient({
                 );
               })}
 
-              {/* + New Highlight Shortcut */}
               <button
                 type="button"
                 onClick={() => {
@@ -867,69 +900,93 @@ export default function ProfileClient({
               </button>
             </div>
 
-            {/* Inline App Connection Drawer */}
+            {/* Inline Highlight Connection & Custom Cover Drawer */}
             {activeHighlightApp && (
-              <div className="mt-4 rounded-2xl bg-[#0d1326] border border-white/15 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex-1">
-                  <div className="text-xs font-bold text-white mb-1.5 capitalize">
-                    Connect {activeHighlightApp}
+              <div className="mt-4 rounded-2xl bg-[#0d1326] border border-white/15 p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="flex-1">
+                    <div className="text-xs font-bold text-white mb-1.5 capitalize">
+                      {activeHighlightApp} Highlight
+                    </div>
+                    <input
+                      type="text"
+                      value={appInput}
+                      onChange={(e) => setAppInput(e.target.value)}
+                      placeholder={
+                        appDefs.find((a) => a.key === activeHighlightApp)
+                          ?.placeholder
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={appInput}
-                    onChange={(e) => setAppInput(e.target.value)}
-                    placeholder={
-                      appDefs.find((a) => a.key === activeHighlightApp)
-                        ?.placeholder
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400"
-                  />
-                </div>
-                <div className="flex items-center gap-2 shrink-0 sm:pt-5">
-                  <button
-                    type="button"
-                    disabled={appSaving}
-                    onClick={() =>
-                      void handleSaveAppConnection(activeHighlightApp, appInput)
-                    }
-                    className="px-4 py-2 rounded-xl bg-orange-500 text-slate-950 text-xs font-bold cursor-pointer"
-                  >
-                    Save
-                  </button>
-                  {connectedApps[activeHighlightApp] && (
-                    <>
-                      <a
-                        href={toSafeHttpUrl(
-                          connectedApps[activeHighlightApp]!,
-                          appDefs.find((a) => a.key === activeHighlightApp)
-                            ?.urlPrefix ?? "https://"
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-2 rounded-xl bg-white/10 text-white text-xs inline-flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Open
-                      </a>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pt-5">
+                    <button
+                      type="button"
+                      disabled={appSaving}
+                      onClick={() =>
+                        void handleSaveAppConnection(
+                          activeHighlightApp,
+                          appInput
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl bg-orange-500 text-slate-950 text-xs font-bold cursor-pointer"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => highlightFileRef.current?.click()}
+                      className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5 text-orange-400" />
+                      Custom Image
+                    </button>
+                    {highlightImages[activeHighlightApp] && (
                       <button
                         type="button"
-                        disabled={appSaving}
                         onClick={() =>
-                          void handleSaveAppConnection(activeHighlightApp, "")
+                          void handleRemoveHighlightImage(activeHighlightApp)
                         }
-                        className="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-200 text-xs cursor-pointer"
+                        className="px-3 py-2 rounded-xl bg-white/5 text-slate-300 text-xs cursor-pointer"
                       >
-                        Remove
+                        Reset Icon
                       </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveHighlightApp(null)}
-                    className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                    )}
+                    {connectedApps[activeHighlightApp] && (
+                      <>
+                        <a
+                          href={toSafeHttpUrl(
+                            connectedApps[activeHighlightApp]!,
+                            appDefs.find((a) => a.key === activeHighlightApp)
+                              ?.urlPrefix ?? "https://"
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-2 rounded-xl bg-white/10 text-white text-xs inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Open
+                        </a>
+                        <button
+                          type="button"
+                          disabled={appSaving}
+                          onClick={() =>
+                            void handleSaveAppConnection(activeHighlightApp, "")
+                          }
+                          className="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-200 text-xs cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveHighlightApp(null)}
+                      className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -1036,8 +1093,8 @@ export default function ProfileClient({
           </div>
         </div>
 
-        {/* 4 KPI Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 3 Clean KPI Cards (No S/M/L, No Billing Summary) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-2xl bg-[#11172a] border border-white/10 p-5">
             <div className="text-xs text-slate-400 font-medium">
               Companions Owned
@@ -1056,41 +1113,15 @@ export default function ProfileClient({
           </div>
 
           <div className="rounded-2xl bg-[#11172a] border border-white/10 p-5">
-            <div className="text-xs text-slate-400 font-medium flex items-center justify-between">
-              <span>Active Companion</span>
-              <Maximize2 className="w-3.5 h-3.5 text-indigo-400" />
+            <div className="text-xs text-slate-400 font-medium">
+              Active Companion
             </div>
             <div className="mt-2 text-lg font-bold text-white truncate">
               {activePet?.name ?? activePetId}
             </div>
-            <div className="mt-2.5 flex items-center gap-1">
-              {(
-                [
-                  { id: "small", label: "S" },
-                  { id: "medium", label: "M" },
-                  { id: "large", label: "L" },
-                ] as const
-              ).map((sz) => (
-                <button
-                  key={sz.id}
-                  type="button"
-                  onClick={() => void handleResizeDesktop(sz.id)}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer transition ${
-                    petSize === sz.id
-                      ? "bg-indigo-500 text-white"
-                      : "bg-white/5 text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {sz.label}
-                </button>
-              ))}
-              <span className="text-[10px] text-slate-400 ml-1">Size</span>
+            <div className="mt-2 text-[11px] text-orange-300">
+              Currently running on desktop
             </div>
-            {sizeNotice && (
-              <div className="mt-1.5 text-[10px] text-indigo-300">
-                {sizeNotice}
-              </div>
-            )}
           </div>
 
           <div className="rounded-2xl bg-[#11172a] border border-white/10 p-5">
@@ -1104,7 +1135,7 @@ export default function ProfileClient({
                   <span className="capitalize">{vipPlan}</span>
                 </>
               ) : (
-                "Free Starter"
+                "Starter Plan"
               )}
             </div>
             <div className="mt-2 text-[11px] text-slate-400">
@@ -1117,21 +1148,10 @@ export default function ProfileClient({
               )}
             </div>
           </div>
-
-          <div className="rounded-2xl bg-[#11172a] border border-white/10 p-5">
-            <div className="text-xs text-slate-400 font-medium flex items-center justify-between">
-              <span>Billing Summary</span>
-              <Receipt className="w-3.5 h-3.5 text-orange-400" />
-            </div>
-            <div className="mt-2 text-2xl font-extrabold text-white">
-              ₹{totalSpentInr}
-            </div>
-            <div className="mt-2 text-[11px] text-slate-400">
-              {orders.length} {orders.length === 1 ? "order" : "orders"} on
-              account
-            </div>
-          </div>
         </div>
+
+        {/* Vibe & Companion Compatibility Checker */}
+        <CompatibilityWidget />
 
         {/* Desktop Companion Power & Auto-Sync Panel */}
         <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1237,69 +1257,9 @@ export default function ProfileClient({
             })}
           </div>
         </div>
-
-        {/* Billing & Order History */}
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-white">
-              Billing & Order History
-            </h2>
-            <span className="text-xs text-slate-400">
-              {orders.length} total
-            </span>
-          </div>
-          {orders.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              No purchases yet. Visit the{" "}
-              <Link href="/#store" className="text-orange-400 underline">
-                Pet Store
-              </Link>{" "}
-              to unlock Normal, Rare, or Super Rare companions.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="text-slate-400 border-b border-white/10">
-                  <tr>
-                    <th className="py-2.5 pr-4">Item</th>
-                    <th className="py-2.5 pr-4">Amount</th>
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {orders.map((o) => (
-                    <tr key={o.id}>
-                      <td className="py-2.5 pr-4 text-white font-medium">
-                        {o.pet_id ?? o.item_type}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        ₹{Math.round(o.amount_paise / 100)}
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${
-                            o.status === "paid" || o.status === "captured"
-                              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/30"
-                              : "bg-white/10 text-slate-300"
-                          }`}
-                        >
-                          {o.status}
-                        </span>
-                      </td>
-                      <td className="py-2.5 text-slate-400">
-                        {new Date(o.created_at).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
       </div>
 
-      {/* Improved Share Profile Modal */}
+      {/* Share Profile Modal */}
       {shareModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"

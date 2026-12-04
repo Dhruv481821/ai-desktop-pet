@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import ProfileClient from "@/components/ProfileClient";
-import { isAdminEmail } from "@/lib/adminAuth";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
 import {
   FALLBACK_PET_CATALOG,
   FREE_STARTER_IDS,
@@ -137,8 +137,13 @@ export default async function ProfilePage() {
               url?: string;
             }[])
           : [],
+        highlightImages:
+          user.user_metadata?.highlight_images &&
+          typeof user.user_metadata.highlight_images === "object"
+            ? (user.user_metadata.highlight_images as Record<string, string>)
+            : {},
       }}
-      isAdmin={isAdminEmail(user.email)}
+      isAdmin={await isAuthorizedAdmin(user.email)}
       vipActive={Boolean(vipActive)}
       vipPlan={subRow?.plan ?? "free"}
       initialActivePetId={initialActivePetId}

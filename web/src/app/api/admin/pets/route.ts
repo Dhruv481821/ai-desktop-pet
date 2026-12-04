@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminEmail } from "@/lib/adminAuth";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
 import type { PetRarity } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,7 +23,7 @@ async function requireAdmin() {
   if (!user) {
     return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }
-  if (!isAdminEmail(user.email)) {
+  if (!(await isAuthorizedAdmin(user.email))) {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   return { user, admin };

@@ -39,7 +39,9 @@ interface OrderRow {
 }
 
 interface AdminDashboardClientProps {
-  adminEmail: string;
+  adminName: string;
+  isHeadAdmin: boolean;
+  initialDelegatedAdmins: string[];
   stats: AdminStats;
   initialPets: PetCatalogItem[];
   promoClaims: PromoClaimRow[];
@@ -47,13 +49,19 @@ interface AdminDashboardClientProps {
 }
 
 export default function AdminDashboardClient({
-  adminEmail,
+  adminName,
+  isHeadAdmin,
+  initialDelegatedAdmins,
   stats,
   initialPets,
   promoClaims,
   recentOrders,
 }: AdminDashboardClientProps) {
   const [pets, setPets] = useState<PetCatalogItem[]>(initialPets);
+  const [delegatedAdmins, setDelegatedAdmins] = useState<string[]>(
+    initialDelegatedAdmins
+  );
+  const [newAdminEmail, setNewAdminEmail] = useState("");
   const [formId, setFormId] = useState("");
   const [formName, setFormName] = useState("");
   const [formTagline, setFormTagline] = useState("");
@@ -166,8 +174,11 @@ export default function AdminDashboardClient({
               FoxPet AI Admin Handle
             </span>
           </div>
-          <span className="text-xs text-slate-400">
-            Signed in as <strong className="text-white">{adminEmail}</strong>
+          <span className="text-xs text-slate-400 inline-flex items-center gap-2">
+            Signed in as <strong className="text-white">{adminName}</strong>
+            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-semibold">
+              {isHeadAdmin ? "Head Admin" : "Admin"}
+            </span>
           </span>
         </div>
 
@@ -332,14 +343,109 @@ export default function AdminDashboardClient({
           </form>
         </div>
 
-        {/* Catalog Table */}
+        {/* Manage Admins (Head Admin Only) */}
+        {isHeadAdmin && (
+          <div className="rounded-3xl bg-[#11172a] border border-amber-400/25 p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-base font-bold text-white">
+                <Shield className="w-4 h-4 text-amber-400" />
+                Manage Admin Access (Head Admin Only)
+              </div>
+              <span className="text-xs text-slate-400">
+                Only you can add or remove admins
+              </span>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newAdminEmail.trim()) return;
+                setBusy(true);
+                setNotice(null);
+                try {
+                  const res = await fetch("/api/admin/roles", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "add",
+                      email: newAdminEmail.trim(),
+                    }),
+                  });
+                  const json = await res.json();
+                  if (res.ok && Array.isArray(json.delegatedAdmins)) {
+                    setDelegatedAdmins(json.delegatedAdmins);
+                    setNewAdminEmail("");
+                    setNotice("Admin access granted ✓");
+                  } else {
+                    setNotice(json.error || "Could not add admin.");
+                  }
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="flex flex-wrap gap-2.5"
+            >
+              <input
+                type="email"
+                required
+                value={newAdminEmail}
+                onChange={(e) => setNewAdminEmail(e.target.value)}
+                placeholder="Enter user email to make Admin..."
+                className="flex-1 min-w-[220px] px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs text-white"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs cursor-pointer disabled:opacity-60"
+              >
+                Add Admin
+              </button>
+            </form>
+
+            {delegatedAdmins.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {delegatedAdmins.map((email) => (
+                  <div
+                    key={email}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-200"
+                  >
+                    <span>{email}</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setBusy(true);
+                        const res = await fetch("/api/admin/roles", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ action: "remove", email }),
+                        });
+                        const json = await res.json();
+                        if (res.ok && Array.isArray(json.delegatedAdmins)) {
+                          setDelegatedAdmins(json.delegatedAdmins);
+                          setNotice("Admin access removed.");
+                        }
+                        setBusy(false);
+                      }}
+                      className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                      title="Revoke admin"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Catalog Table (Scrollable) */}
         <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6">
           <h2 className="text-base font-bold text-white mb-4">
             Live Pet Catalog ({pets.length})
           </h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-96 overflow-y-auto pr-1">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 border-b border-white/10">
+              <thead className="text-slate-400 border-b border-white/10 sticky top-0 bg-[#11172a] z-10">
                 <tr>
                   <th className="py-2 pr-3">ID</th>
                   <th className="py-2 pr-3">Name</th>
@@ -402,7 +508,7 @@ export default function AdminDashboardClient({
             {promoClaims.length === 0 ? (
               <p className="text-xs text-slate-400">No claims yet.</p>
             ) : (
-              <div className="space-y-2 text-xs">
+              <div className="space-y-2 text-xs max-h-80 overflow-y-auto pr-1">
                 {promoClaims.map((c) => (
                   <div
                     key={c.user_id}
@@ -427,7 +533,7 @@ export default function AdminDashboardClient({
             {recentOrders.length === 0 ? (
               <p className="text-xs text-slate-400">No payment orders yet.</p>
             ) : (
-              <div className="space-y-2 text-xs">
+              <div className="space-y-2 text-xs max-h-80 overflow-y-auto pr-1">
                 {recentOrders.map((o) => (
                   <div
                     key={o.id}

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminEmail } from "@/lib/adminAuth";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!isAdminEmail(user.email)) {
+  if (!(await isAuthorizedAdmin(user.email))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

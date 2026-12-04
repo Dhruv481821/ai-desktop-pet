@@ -588,48 +588,6 @@ export default function PetStoreClient({
                 </p>
               </div>
 
-              {isUnlocked && (
-                <div
-                  className="mt-3 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <span className="text-[11px] text-slate-400">Size:</span>
-                  <div className="flex items-center gap-1">
-                    {(
-                      [
-                        { id: "small", label: "S" },
-                        { id: "medium", label: "M" },
-                        { id: "large", label: "L" },
-                      ] as const
-                    ).map((sz) => (
-                      <button
-                        key={sz.id}
-                        type="button"
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          setPetSize(sz.id);
-                          const ok = await controlDesktopPet("set_size", {
-                            size: sz.id,
-                          });
-                          setPurchaseNotice(
-                            ok
-                              ? `Desktop pet resized to ${sz.id.toUpperCase()}!`
-                              : "Desktop pet isn't running or needs a quick restart (Turn Off -> Launch Desktop Pet) to resize live."
-                          );
-                        }}
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${
-                          petSize === sz.id
-                            ? "bg-indigo-500 text-white"
-                            : "bg-white/5 text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {sz.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <button
                 type="button"
                 onClick={(e) => {
@@ -829,33 +787,6 @@ export default function PetStoreClient({
               {selectedPet.name}
             </h3>
             <p className="text-sm text-slate-300 mt-1.5">{selectedPet.tagline}</p>
-
-            {/* 2. Live Pet Size Control */}
-            <div className="mt-4 flex items-center justify-center gap-2">
-              <span className="text-[11px] text-slate-400">Desktop Size:</span>
-              {(["small", "medium", "large"] as const).map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  onClick={async () => {
-                    setPetSize(sz);
-                    const ok = await controlDesktopPet("set_size", { size: sz });
-                    setPurchaseNotice(
-                      ok
-                        ? `Desktop pet resized to ${sz.toUpperCase()}!`
-                        : "Launch (or restart) your Desktop Pet to see live size changes."
-                    );
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize border transition cursor-pointer ${
-                    petSize === sz
-                      ? "bg-indigo-500/25 text-indigo-200 border-indigo-400/50"
-                      : "bg-white/5 text-slate-400 border-white/10 hover:text-white"
-                  }`}
-                >
-                  {sz}
-                </button>
-              ))}
-            </div>
 
             <div className="mt-6 flex flex-wrap gap-2.5 justify-center items-center">
               {unlockedIds.has(selectedPet.id) ||

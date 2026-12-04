@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import CompatibilityWidget from "@/components/CompatibilityWidget";
 import {
   ArrowLeft,
   Disc3,
@@ -292,6 +293,8 @@ export default async function PublicProfilePage({
             </div>
           </div>
         </div>
+
+        <CompatibilityWidget defaultTargetHandle={targetHandle} showSourceInput />
       </div>
     </div>
   );
