@@ -372,18 +372,46 @@ export default async function HomePage() {
             </div>
             <div
               id="download"
-              className="rounded-2xl bg-[#0d1326] border border-white/10 p-5 flex flex-col gap-3"
+              className="rounded-2xl bg-[#0d1326] border border-indigo-400/25 p-6 flex flex-col gap-4 shadow-xl"
             >
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span>Windows 10 / 11 (64-bit)</span>
-                <span>v1.0.0 · 59.9 MB ZIP</span>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold">
+                    ✓ Official Windows Release
+                  </span>
+                  <h3 className="text-base font-bold text-white mt-2">
+                    FoxPet AI Desktop App
+                  </h3>
+                </div>
+                <div className="text-right text-xs text-slate-400">
+                  <div className="font-semibold text-slate-200">v1.0.0</div>
+                  <div>59.9 MB · 64-bit</div>
+                </div>
               </div>
+
+              <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-300">
+                <div className="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-2 text-center">
+                  Windows 10/11
+                </div>
+                <div className="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-2 text-center">
+                  100% Local
+                </div>
+                <div className="rounded-lg bg-white/[0.03] border border-white/10 px-2.5 py-2 text-center">
+                  Auto-Syncs
+                </div>
+              </div>
+
               <a
                 href="/download/AIDesktopPet-Windows.zip"
-                className="w-full py-3 px-4 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm text-center transition"
+                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 hover:brightness-110 text-white font-bold text-sm text-center transition shadow-lg shadow-indigo-500/25 inline-flex items-center justify-center gap-2"
               >
-                ⬇ Download AIDesktopPet-Windows.zip
+                <Download className="w-4 h-4" />
+                Download for Windows (ZIP)
               </a>
+              <p className="text-[11px] text-slate-400 text-center">
+                Extract ZIP → run <span className="text-slate-200">AIDesktopPet.exe</span>. If SmartScreen appears, click{" "}
+                <span className="text-slate-200">More info → Run anyway</span>.
+              </p>
             </div>
           </div>
         </section>

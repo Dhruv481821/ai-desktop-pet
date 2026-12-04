@@ -13,9 +13,57 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FoxPet AI (foxpetai) — Your Desktop. Your AI Companion.",
+  metadataBase: new URL("https://foxdesk-ai.vercel.app"),
+  title: {
+    default: "FoxPet AI (foxpetai) — Your Desktop. Your AI Companion.",
+    template: "%s | FoxPet AI",
+  },
   description:
-    "Floating 3D AI Desktop Pet for Windows 10/11. Understands your work every 5s with Gemini Vision, keeps screenshots strictly local, and unlocks collectible pets.",
+    "Floating 3D AI Desktop Pet for Windows 10/11. Quietly understands your focus every 5s, keeps screenshots 100% local & private, and unlocks 35+ collectible 3D companions.",
+  keywords: [
+    "AI desktop pet",
+    "FoxPet AI",
+    "Windows focus companion",
+    "productivity pet",
+    "Pomodoro desktop pet",
+    "3D desktop mascot",
+  ],
+  authors: [{ name: "FoxPet AI" }],
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "256x256" },
+      { url: "/favicon.ico", sizes: "48x48" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "256x256", type: "image/png" }],
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://foxdesk-ai.vercel.app",
+    siteName: "FoxPet AI",
+    title: "FoxPet AI — Your Desktop. Your AI Companion.",
+    description:
+      "Floating 3D AI Desktop Pet for Windows 10/11 with 100% local privacy, daily focus insights, and 35+ collectible companions.",
+    images: [
+      {
+        url: "/assets/fox_happy.png",
+        width: 256,
+        height: 256,
+        alt: "FoxPet AI Companion",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FoxPet AI — Your Desktop. Your AI Companion.",
+    description:
+      "Floating 3D AI Desktop Pet for Windows 10/11 with 100% local privacy and collectible companions.",
+    images: ["/assets/fox_happy.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({

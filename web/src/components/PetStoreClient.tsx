@@ -558,6 +558,8 @@ export default function PetStoreClient({
                     <img
                       src={pet.preview_image_url}
                       alt={pet.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-24 w-24 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.6)]"
                     />
                   ) : (
