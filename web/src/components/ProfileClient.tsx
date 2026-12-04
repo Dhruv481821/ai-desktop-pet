@@ -880,13 +880,7 @@ export default function ProfileClient({
         {/* Vibe & Companion Compatibility Checker */}
         <CompatibilityWidget sourceHandleDefault={username} />
 
-        {/* Friends, Followers / Following & Live Chat */}
-        <FriendsChatPanel
-          onCountsChange={(f1, f2) => {
-            setFollowersCount(f1);
-            setFollowingCount(f2);
-          }}
-        />
+        {/* Followers / Following Instagram-style Modal */}
         <FollowListModal
           mode={followModalMode}
           onClose={() => setFollowModalMode(null)}

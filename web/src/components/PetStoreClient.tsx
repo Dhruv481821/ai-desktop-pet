@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   Play,
+  Search,
   Sparkles,
   X,
 } from "lucide-react";
@@ -95,6 +96,7 @@ export default function PetStoreClient({
   const [promoClaimed, setPromoClaimed] = useState<boolean>(initialPromoClaimed);
   const [promoRemaining, setPromoRemaining] = useState<number>(initialPromoRemaining);
   const [claimingPetId, setClaimingPetId] = useState<string | null>(null);
+  const [petSearch, setPetSearch] = useState("");
 
   const canClaimFree =
     !promoClaimed &&
@@ -273,13 +275,20 @@ export default function PetStoreClient({
   );
 
   const filteredPets = useMemo(() => {
-    if (filter === "collection") {
-      return initialPets.filter(
-        (p) => unlockedIds.has(p.id) || p.is_free || hasVip
-      );
-    }
-    return initialPets.filter((p) => p.rarity === filter);
-  }, [filter, hasVip, initialPets, unlockedIds]);
+    const base =
+      filter === "collection"
+        ? initialPets.filter(
+            (p) => unlockedIds.has(p.id) || p.is_free || hasVip
+          )
+        : initialPets.filter((p) => p.rarity === filter);
+    const q = petSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.tagline.toLowerCase().includes(q)
+    );
+  }, [filter, hasVip, initialPets, petSearch, unlockedIds]);
 
   async function handleGoogleLogin() {
     const supabase = createSupabaseBrowserClient();
@@ -423,15 +432,26 @@ export default function PetStoreClient({
     const supabase = createSupabaseBrowserClient();
     setActivatingId(pet.id);
     try {
-      if (supabase && userEmail) {
-        await supabase.auth.updateUser({ data: { active_pet_id: pet.id } });
-        const { data } = await supabase.auth.getSession();
-        if (data.session?.access_token) {
-          await pushAuthToDesktopPet({
-            accessToken: data.session.access_token,
-            email: userEmail,
-            activePetId: pet.id,
-          });
+      if (userEmail) {
+        const res = await fetch("/api/profile/active-pet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ petId: pet.id }),
+        });
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          setPurchaseNotice(j.error || "Could not switch pet. Please try again.");
+          return;
+        }
+        if (supabase) {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.access_token) {
+            await pushAuthToDesktopPet({
+              accessToken: data.session.access_token,
+              email: userEmail,
+              activePetId: pet.id,
+            });
+          }
         }
       } else {
         await pushAuthToDesktopPet({
@@ -544,24 +564,37 @@ export default function PetStoreClient({
         </div>
       </div>
 
-      {/* Rarity Filter Tabs */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        {tabs.map((tab) => {
-          const active = filter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
-                active
-                  ? "bg-orange-500 text-white border-orange-400 shadow-lg shadow-orange-500/20"
-                  : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Rarity Filter Tabs + Pet Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setFilter(tab.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+                  active
+                    ? "bg-orange-500 text-white border-orange-400 shadow-lg shadow-orange-500/20"
+                    : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={petSearch}
+            onChange={(e) => setPetSearch(e.target.value)}
+            placeholder="Search pets by name..."
+            className="w-full rounded-full bg-white/5 border border-white/10 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-orange-400/50"
+          />
+        </div>
       </div>
 
       {purchaseNotice && (
@@ -576,8 +609,8 @@ export default function PetStoreClient({
         </div>
       )}
 
-      {/* Pet Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      {/* Pet Cards Grid (2 per row on mobile, up to 6 per row on desktop) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
         {filteredPets.map((pet) => {
           const meta = RARITY_META[pet.rarity];
           const isUnlocked = unlockedIds.has(pet.id) || pet.is_free || hasVip;

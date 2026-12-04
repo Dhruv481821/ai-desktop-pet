@@ -129,7 +129,7 @@ export default function NavbarNotifications({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-96 rounded-2xl bg-[#0d1324] border border-white/15 shadow-2xl overflow-hidden z-50 flex flex-col">
+        <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-80 max-h-[70vh] sm:max-h-96 rounded-2xl bg-[#0d1324] border border-white/15 shadow-2xl overflow-hidden z-50 flex flex-col">
           <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
             <span className="text-xs font-bold text-white">Notifications</span>
             <span className="text-[11px] text-slate-400">

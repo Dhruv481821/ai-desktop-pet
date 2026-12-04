@@ -20,6 +20,7 @@ export interface UserEconomy {
   mood: PetMood;
   questDate: string;
   quests: DailyQuestsState;
+  lastFocusClaimAt?: number;
 }
 
 function todayStr(): string {
@@ -127,30 +128,45 @@ export async function saveEconomy(
 export async function recordFocusSession(
   userId: string,
   minutes: number
-): Promise<{
-  economy: UserEconomy;
-  earnedCoins: number;
-  earnedXp: number;
-  leveledUp: boolean;
-}> {
+): Promise<
+  | {
+      ok: true;
+      economy: UserEconomy;
+      earnedCoins: number;
+      earnedXp: number;
+      leveledUp: boolean;
+    }
+  | { ok: false; error: string }
+> {
   const safeMinutes = Math.min(180, Math.max(1, Math.round(minutes)));
   const econ = await getEconomy(userId);
+  const now = Date.now();
+  const minElapsedMs = Math.max(45_000, safeMinutes * 50_000);
+  if (econ.lastFocusClaimAt && now - econ.lastFocusClaimAt < minElapsedMs) {
+    const waitSec = Math.ceil((minElapsedMs - (now - econ.lastFocusClaimAt)) / 1000);
+    return {
+      ok: false,
+      error: `Please complete your timer first (${waitSec}s remaining before next claim).`,
+    };
+  }
+
   const prevLevel = econ.level;
 
-  const baseCoins = safeMinutes * 2;
+  // Strict 1 min = 1 FoxCoin
+  const baseCoins = safeMinutes;
   const baseXp = safeMinutes * 4;
-  const questBonus = !econ.quests.focus_session ? 30 : 0;
 
   const nextXp = econ.xp + baseXp;
   const nextLevel = computeLevel(nextXp);
   const next: UserEconomy = {
     ...econ,
-    coins: econ.coins + baseCoins + questBonus,
+    coins: econ.coins + baseCoins,
     xp: nextXp,
     level: nextLevel,
     totalFocusMinutes: econ.totalFocusMinutes + safeMinutes,
     sessionsCompleted: econ.sessionsCompleted + 1,
     mood: computeMood(nextLevel, true),
+    lastFocusClaimAt: now,
     quests: {
       ...econ.quests,
       focus_session: true,
@@ -160,8 +176,9 @@ export async function recordFocusSession(
 
   await saveEconomy(userId, next);
   return {
+    ok: true,
     economy: next,
-    earnedCoins: baseCoins + questBonus,
+    earnedCoins: baseCoins,
     earnedXp: baseXp,
     leveledUp: nextLevel > prevLevel,
   };

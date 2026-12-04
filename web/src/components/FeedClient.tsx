@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import MobileAppNav from "@/components/MobileAppNav";
 import {
   ArrowLeft,
   Flame,
@@ -101,16 +102,16 @@ export default function FeedClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#070b16] text-slate-100 px-4 py-6 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.12),_transparent_55%)]">
+    <div className="min-h-screen bg-[#070b16] text-slate-100 px-4 py-6 pb-24 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.12),_transparent_55%)]">
       <div className="max-w-2xl mx-auto space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/app"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-xl bg-white/5 border border-white/10"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Home
+              App Home
             </Link>
             <h1 className="text-lg font-extrabold text-white flex items-center gap-2">
               <Flame className="w-5 h-5 text-orange-400" />
@@ -292,6 +293,8 @@ export default function FeedClient({
           )}
         </div>
       </div>
+
+      <MobileAppNav />
     </div>
   );
 }

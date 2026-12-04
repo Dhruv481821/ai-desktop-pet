@@ -184,78 +184,38 @@ export default function GrowthSections({
 
   return (
     <div className="space-y-6">
-      {/* 1. Daily Focus Streak & Top Focusers Leaderboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-400/35 text-orange-300 text-xs font-bold">
-                <Flame className="w-3.5 h-3.5" />
-                {streak}-Day Focus Streak 🔥
-              </div>
-              <h3 className="text-base font-bold text-white mt-2.5">
-                Daily Accountability Check-In
-              </h3>
-              <p className="text-xs text-slate-400 mt-1">
-                Check in once every day to grow your streak and climb the
-                FoxPet AI Top Focusers board.
-              </p>
-            </div>
+      {/* 1. Daily Focus Streak Check-In */}
+      <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-400/35 text-orange-300 text-xs font-bold">
+            <Flame className="w-3.5 h-3.5" />
+            {streak}-Day Focus Streak 🔥
           </div>
-
-          <button
-            type="button"
-            disabled={checkedInToday || streakBusy}
-            onClick={() => void handleCheckin()}
-            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer ${
-              checkedInToday
-                ? "bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 cursor-default"
-                : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
-            }`}
-          >
-            {checkedInToday
-              ? "Checked In Today ✓"
-              : streakBusy
-              ? "Checking In..."
-              : "Check In Today (+1 Day 🔥)"}
-          </button>
+          <h3 className="text-base font-bold text-white mt-2.5">
+            Daily Accountability Check-In
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            Check in once every day to grow your streak and climb the
+            App Dashboard leaderboard.
+          </p>
         </div>
 
-        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            Top Focusers Leaderboard
-          </div>
-          {leaderboard.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              Check in today to claim #1 on the leaderboard!
-            </p>
-          ) : (
-            <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-              {leaderboard.map((row, idx) => (
-                <div
-                  key={`${row.handle}-${idx}`}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.04] border border-white/5 text-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-bold text-amber-300 w-5">
-                      #{idx + 1}
-                    </span>
-                    <span className="font-semibold text-white truncate">
-                      {row.name}
-                    </span>
-                    <span className="text-slate-400 font-mono text-[11px] truncate">
-                      @{row.handle}
-                    </span>
-                  </div>
-                  <span className="font-bold text-orange-300 shrink-0">
-                    {row.streak}d 🔥
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          disabled={checkedInToday || streakBusy}
+          onClick={() => void handleCheckin()}
+          className={`px-6 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+            checkedInToday
+              ? "bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 cursor-default"
+              : "bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 hover:brightness-110"
+          }`}
+        >
+          {checkedInToday
+            ? "Checked In Today ✓"
+            : streakBusy
+            ? "Checking In..."
+            : "Check In Today (+1 Day 🔥)"}
+        </button>
       </div>
 
       {/* 2. Referral Reward System: Invite 3 Friends -> 1 Normal Pet FREE */}

@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { showLocalPushNotification } from "@/components/PwaManager";
+import MobileAppNav from "@/components/MobileAppNav";
 import type { UserEconomy } from "@/lib/economyStore";
 
 type SoundMode = "off" | "rain" | "lofi" | "brown";
@@ -49,6 +50,7 @@ export default function FocusClient({
   const [running, setRunning] = useState(false);
   const [soundMode, setSoundMode] = useState<SoundMode>("off");
   const [completing, setCompleting] = useState(false);
+  const [sessionClaimed, setSessionClaimed] = useState(false);
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
   const [sharedMoment, setSharedMoment] = useState(false);
   const [taskNote, setTaskNote] = useState("Deep focus session");
@@ -172,12 +174,15 @@ export default function FocusClient({
     setRunning(false);
     setPresetMinutes(mins);
     setSecondsLeft(mins * 60);
+    setSessionClaimed(false);
     setRewardBanner(null);
     setSharedMoment(false);
   };
 
   const handleCompleteSession = async (mins: number) => {
+    if (sessionClaimed || completing) return;
     if (!isSignedIn) {
+      setSessionClaimed(true);
       setRewardBanner("Session complete! Sign in to save XP, FoxCoins & Streak.");
       return;
     }
@@ -190,11 +195,12 @@ export default function FocusClient({
       });
       const json = await res.json();
       if (res.ok && json.ok) {
+        setSessionClaimed(true);
         setEconomy(json.economy);
         setCurrentLevelXp(json.currentLevelXp ?? 0);
         setNextLevelXp(json.nextLevelXp ?? 40);
         if (typeof json.streak === "number") setStreak(json.streak);
-        const msg = `+${json.earnedCoins} FoxCoins 🪙 · +${json.earnedXp} XP${
+        const msg = `+${json.earnedCoins} FoxCoin${json.earnedCoins === 1 ? "" : "s"} 🪙 · +${json.earnedXp} XP${
           json.leveledUp ? ` · LEVEL UP! Lv. ${json.economy.level} 🎉` : ""
         }`;
         setRewardBanner(msg);
@@ -203,6 +209,8 @@ export default function FocusClient({
           msg,
           "/focus"
         );
+      } else {
+        setRewardBanner(json.error || "Complete the full timer to claim coins.");
       }
     } finally {
       setCompleting(false);
@@ -240,16 +248,16 @@ export default function FocusClient({
           : "ring-2 ring-orange-400/40 shadow-[0_0_25px_rgba(249,115,22,0.25)]";
 
   return (
-    <div className="min-h-screen bg-[#070b16] text-slate-100 px-4 py-6 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.16),_transparent_55%)]">
+    <div className="min-h-screen bg-[#070b16] text-slate-100 px-4 py-6 pb-24 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.16),_transparent_55%)]">
       <div className="max-w-xl mx-auto space-y-5">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
           <Link
-            href="/"
+            href="/app"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Home
+            App Home
           </Link>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
@@ -364,15 +372,22 @@ export default function FocusClient({
               <RotateCcw className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              disabled={completing}
-              onClick={() => void handleCompleteSession(presetMinutes)}
-              className="px-4 py-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs font-semibold cursor-pointer disabled:opacity-50"
-            >
-              {completing ? "Saving..." : "Finish & Claim"}
-            </button>
+            {secondsLeft === 0 && !sessionClaimed && (
+              <button
+                type="button"
+                disabled={completing}
+                onClick={() => void handleCompleteSession(presetMinutes)}
+                className="px-4 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {completing
+                  ? "Claiming..."
+                  : `Claim +${presetMinutes} FoxCoin${presetMinutes === 1 ? "" : "s"} 🪙`}
+              </button>
+            )}
           </div>
+          <p className="text-[11px] text-slate-400">
+            Rate: <strong className="text-amber-300">1 min = 1 FoxCoin 🪙</strong> · Reward unlocks when timer hits 00:00
+          </p>
 
           {/* Ambient Sound Bar */}
           <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-center gap-2">
@@ -481,28 +496,9 @@ export default function FocusClient({
           </div>
         </div>
 
-        {/* Quick Mobile Nav */}
-        <div className="grid grid-cols-3 gap-2 text-center text-xs font-semibold">
-          <Link
-            href="/rooms"
-            className="py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200"
-          >
-            🎧 Focus Rooms
-          </Link>
-          <Link
-            href="/feed"
-            className="py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200"
-          >
-            🔥 Mini-Moments
-          </Link>
-          <Link
-            href="/messages"
-            className="py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200"
-          >
-            💬 Messages
-          </Link>
-        </div>
       </div>
+
+      <MobileAppNav />
     </div>
   );
 }

@@ -56,6 +56,9 @@ export async function POST(req: Request) {
   if (body.action === "complete_focus") {
     const minutes = typeof body.minutes === "number" ? body.minutes : 25;
     const result = await recordFocusSession(user.id, minutes);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 429 });
+    }
 
     // Update daily streak + pet_level + pet_mood in user_metadata
     const meta = { ...(user.user_metadata ?? {}) };
@@ -80,7 +83,6 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({
-      ok: true,
       ...result,
       streak,
       currentLevelXp: xpForLevel(result.economy.level),
