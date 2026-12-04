@@ -17,11 +17,15 @@ values
   ('hedgehog', 'Pocket Hedgehog', 'Tiny spiky desk friend with a warm smile.', 'normal', 69, 149, false, '#d97706', '/assets/pets/hedgehog.png', 51),
   ('husky-pup', 'Husky Pup', 'Ice-blue eyed pup built for deep winter focus.', 'normal', 89, 178, false, '#38bdf8', '/assets/pets/husky-pup.png', 52),
   ('koala', 'Eucalyptus Koala', 'Sleepy eucalyptus buddy who loves calm study hours.', 'normal', 69, 149, false, '#94a3b8', '/assets/pets/koala.png', 53),
-  ('otter', 'River Otter', 'Playful otter cheering every milestone you finish.', 'normal', 69, 149, false, '#38bdf8', '/assets/pets/otter.png', 54),
-  ('pug', 'Cozy Pug', 'Squishy-faced companion for relaxed coding.', 'normal', 79, 158, false, '#a8a29e', '/assets/pets/pug.png', 55),
-  ('ragdoll-cat', 'Fluffy Ragdoll', 'Cloud-soft blue-eyed kitty for peaceful reading.', 'normal', 89, 178, false, '#60a5fa', '/assets/pets/ragdoll-cat.png', 56),
-  ('siamese-cat', 'Siamese Cat', 'Elegant cream-and-espresso cat for clean desks.', 'normal', 79, 158, false, '#d6d3d1', '/assets/pets/siamese-cat.png', 57),
-  ('sloth', 'Chill Sloth', 'Reminds you to breathe, stretch, and stay calm.', 'normal', 79, 158, false, '#84cc16', '/assets/pets/sloth.png', 58)
+  ('lemur', 'Ringtail Lemur', 'Striped-tail acrobat bringing playful focus.', 'normal', 89, 178, false, '#94a3b8', '/assets/pets/lemur.png', 54),
+  ('meerkat', 'Lookout Meerkat', 'Always on lookout for distractions on your screen.', 'normal', 79, 158, false, '#ca8a04', '/assets/pets/meerkat.png', 55),
+  ('otter', 'River Otter', 'Playful otter cheering every milestone you finish.', 'normal', 69, 149, false, '#38bdf8', '/assets/pets/otter.png', 56),
+  ('pug', 'Cozy Pug', 'Squishy-faced companion for relaxed coding.', 'normal', 79, 158, false, '#a8a29e', '/assets/pets/pug.png', 57),
+  ('raccoon', 'Bandit Raccoon', 'Clever midnight coder who loves dark mode.', 'normal', 89, 178, false, '#64748b', '/assets/pets/raccoon.png', 58),
+  ('ragdoll-cat', 'Fluffy Ragdoll', 'Cloud-soft blue-eyed kitty for peaceful reading.', 'normal', 89, 178, false, '#60a5fa', '/assets/pets/ragdoll-cat.png', 59),
+  ('siamese-cat', 'Siamese Cat', 'Elegant cream-and-espresso cat for clean desks.', 'normal', 79, 158, false, '#d6d3d1', '/assets/pets/siamese-cat.png', 60),
+  ('sloth', 'Chill Sloth', 'Reminds you to breathe, stretch, and stay calm.', 'normal', 79, 158, false, '#84cc16', '/assets/pets/sloth.png', 61),
+  ('squirrel', 'Acorn Squirrel', 'Busily collecting focus streaks like acorns.', 'normal', 69, 149, false, '#c2410c', '/assets/pets/squirrel.png', 62)
 on conflict (id) do update set
   name = excluded.name,
   tagline = excluded.tagline,

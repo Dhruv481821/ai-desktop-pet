@@ -103,10 +103,40 @@ export default async function ProfilePage() {
           typeof user.user_metadata?.display_name === "string"
             ? user.user_metadata.display_name
             : "",
+        username:
+          typeof user.user_metadata?.username === "string"
+            ? user.user_metadata.username
+            : "",
+        bio:
+          typeof user.user_metadata?.bio === "string"
+            ? user.user_metadata.bio
+            : "",
+        avatarUrl:
+          typeof user.user_metadata?.avatar_url === "string"
+            ? user.user_metadata.avatar_url
+            : "",
         focusGoal:
           typeof user.user_metadata?.focus_goal === "string"
             ? user.user_metadata.focus_goal
             : "",
+        connectedApps:
+          user.user_metadata?.connected_apps &&
+          typeof user.user_metadata.connected_apps === "object"
+            ? (user.user_metadata.connected_apps as {
+                spotify?: string;
+                youtube?: string;
+                github?: string;
+                discord?: string;
+              })
+            : {},
+        favoriteSongs: Array.isArray(user.user_metadata?.favorite_songs)
+          ? (user.user_metadata.favorite_songs as {
+              id: string;
+              title: string;
+              artist: string;
+              url?: string;
+            }[])
+          : [],
       }}
       isAdmin={isAdminEmail(user.email)}
       vipActive={Boolean(vipActive)}

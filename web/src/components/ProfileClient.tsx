@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PetPowerControl from "@/components/PetPowerControl";
@@ -11,20 +11,30 @@ import {
 } from "@/lib/desktopBridge";
 import {
   ArrowLeft,
+  AtSign,
   Calendar,
+  Camera,
   Check,
   CheckCircle2,
   Copy,
   Crown,
+  Disc3,
   Edit3,
+  ExternalLink,
+  Link2,
   LogOut,
   Mail,
   Maximize2,
+  Music,
+  Plus,
   Receipt,
   Save,
+  Share2,
   Shield,
   Sparkles,
   Target,
+  Trash2,
+  Tv,
   User,
 } from "lucide-react";
 import { RARITY_META, type PetCatalogItem } from "@/lib/pets";
@@ -39,13 +49,32 @@ interface OrderRow {
   created_at: string;
 }
 
+export interface ConnectedApps {
+  spotify?: string;
+  youtube?: string;
+  github?: string;
+  discord?: string;
+}
+
+export interface FavoriteSong {
+  id: string;
+  title: string;
+  artist: string;
+  url?: string;
+}
+
 interface ProfileClientProps {
   user: {
     id: string;
     email: string;
     createdAt?: string;
     displayName?: string;
+    username?: string;
+    bio?: string;
+    avatarUrl?: string;
     focusGoal?: string;
+    connectedApps?: ConnectedApps;
+    favoriteSongs?: FavoriteSong[];
   };
   isAdmin: boolean;
   vipActive: boolean;
@@ -56,6 +85,50 @@ interface ProfileClientProps {
   promoRemaining: number;
   promoClaim: { pet_id: string; claim_number: number } | null;
   orders: OrderRow[];
+}
+
+function sanitizeHandle(raw: string, fallbackEmail: string): string {
+  const base = (raw || fallbackEmail.split("@")[0] || "foxpet_user")
+    .trim()
+    .replace(/^@+/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]/g, "");
+  return base || "foxpet_user";
+}
+
+function resizeImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        const size = 192;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas not available."));
+          return;
+        }
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.84));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function toSafeUrl(val: string, prefix: string): string {
+  const trimmed = val.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `${prefix}${trimmed.replace(/^@+/, "")}`;
 }
 
 export default function ProfileClient({
@@ -69,10 +142,12 @@ export default function ProfileClient({
   orders,
 }: ProfileClientProps) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [unlockedIds] = useState<string[]>(initialUnlocked);
   const [activePetId, setActivePetId] = useState<string>(initialActivePetId);
   const [equipBusyId, setEquipBusyId] = useState<string | null>(null);
   const [idCopied, setIdCopied] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [desktopAutoSynced, setDesktopAutoSynced] = useState(false);
   const [petSize, setPetSize] = useState<"small" | "medium" | "large">("medium");
   const [sizeNotice, setSizeNotice] = useState<string | null>(null);
@@ -82,16 +157,35 @@ export default function ProfileClient({
   const [displayName, setDisplayName] = useState(
     user.displayName || user.email.split("@")[0] || "FoxPet User"
   );
+  const [username, setUsername] = useState(() =>
+    sanitizeHandle(user.username ?? "", user.email)
+  );
+  const [bio, setBio] = useState(user.bio ?? "");
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
   const [focusGoal, setFocusGoal] = useState(
     user.focusGoal || "Deep focus coding & daily accountability"
   );
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
-  const [celebrationPet, setCelebrationPet] = useState<{
-    pet: PetCatalogItem;
-    claimNumber: number;
-  } | null>(null);
+  // Connected Favorite Apps
+  const [connectedApps, setConnectedApps] = useState<ConnectedApps>(
+    user.connectedApps ?? {}
+  );
+  const [editingAppKey, setEditingAppKey] = useState<
+    keyof ConnectedApps | null
+  >(null);
+  const [appInput, setAppInput] = useState("");
+  const [appSaving, setAppSaving] = useState(false);
+
+  // Favorite Spotify Songs (shown when Spotify is connected)
+  const [favoriteSongs, setFavoriteSongs] = useState<FavoriteSong[]>(
+    user.favoriteSongs ?? []
+  );
+  const [songTitle, setSongTitle] = useState("");
+  const [songArtist, setSongArtist] = useState("");
+  const [songUrl, setSongUrl] = useState("");
+  const [songSaving, setSongSaving] = useState(false);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -116,7 +210,6 @@ export default function ProfileClient({
     });
   }, [initialActivePetId, user.email]);
 
-  const normalPets = allPets.filter((p) => p.rarity === "normal");
   const unlockedSet = useMemo(() => new Set(unlockedIds), [unlockedIds]);
   const myPets = useMemo(
     () => allPets.filter((p) => unlockedSet.has(p.id) || vipActive),
@@ -144,28 +237,166 @@ export default function ProfileClient({
     });
   }, [user.createdAt]);
 
+  async function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      setAvatarUrl(dataUrl);
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        const { error } = await supabase.auth.updateUser({
+          data: { avatar_url: dataUrl },
+        });
+        if (!error) {
+          setProfileNotice("Profile photo updated ✓");
+          setTimeout(() => setProfileNotice(null), 3000);
+        }
+      }
+    } catch {
+      setProfileNotice("Could not process that image file.");
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    setAvatarUrl("");
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.updateUser({ data: { avatar_url: "" } });
+      setProfileNotice("Profile photo removed.");
+      setTimeout(() => setProfileNotice(null), 2500);
+    }
+  }
+
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
+    const cleanHandle = sanitizeHandle(username, user.email);
+    setUsername(cleanHandle);
     setSavingProfile(true);
     setProfileNotice(null);
     try {
       const { error } = await supabase.auth.updateUser({
         data: {
           display_name: displayName.trim(),
+          username: cleanHandle,
+          bio: bio.trim(),
           focus_goal: focusGoal.trim(),
+          avatar_url: avatarUrl,
         },
       });
       if (error) {
         setProfileNotice(error.message);
       } else {
         setEditingProfile(false);
-        setProfileNotice("Profile preferences saved ✓");
+        setProfileNotice("Profile updated ✓");
         setTimeout(() => setProfileNotice(null), 3500);
       }
     } finally {
       setSavingProfile(false);
+    }
+  }
+
+  async function handleSaveAppConnection(
+    appKey: keyof ConnectedApps,
+    value: string
+  ) {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    setAppSaving(true);
+    try {
+      const nextApps: ConnectedApps = { ...connectedApps };
+      const cleaned = value.trim();
+      if (cleaned) {
+        nextApps[appKey] = cleaned;
+      } else {
+        delete nextApps[appKey];
+      }
+      const { error } = await supabase.auth.updateUser({
+        data: { connected_apps: nextApps },
+      });
+      if (!error) {
+        setConnectedApps(nextApps);
+        setEditingAppKey(null);
+        setAppInput("");
+        setProfileNotice(
+          cleaned
+            ? `${appKey.charAt(0).toUpperCase() + appKey.slice(1)} connected ✓`
+            : `${appKey.charAt(0).toUpperCase() + appKey.slice(1)} disconnected`
+        );
+        setTimeout(() => setProfileNotice(null), 3000);
+      }
+    } finally {
+      setAppSaving(false);
+    }
+  }
+
+  async function handleAddSong(e: React.FormEvent) {
+    e.preventDefault();
+    if (!songTitle.trim() || !songArtist.trim()) return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    setSongSaving(true);
+    try {
+      const nextSongs: FavoriteSong[] = [
+        ...favoriteSongs,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: songTitle.trim(),
+          artist: songArtist.trim(),
+          url: songUrl.trim() || undefined,
+        },
+      ];
+      const { error } = await supabase.auth.updateUser({
+        data: { favorite_songs: nextSongs },
+      });
+      if (!error) {
+        setFavoriteSongs(nextSongs);
+        setSongTitle("");
+        setSongArtist("");
+        setSongUrl("");
+      }
+    } finally {
+      setSongSaving(false);
+    }
+  }
+
+  async function handleRemoveSong(songId: string) {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    const nextSongs = favoriteSongs.filter((s) => s.id !== songId);
+    const { error } = await supabase.auth.updateUser({
+      data: { favorite_songs: nextSongs },
+    });
+    if (!error) {
+      setFavoriteSongs(nextSongs);
+    }
+  }
+
+  async function handleShareProfile() {
+    const cleanHandle = sanitizeHandle(username, user.email);
+    const shareUrl = `${window.location.origin}/u/${encodeURIComponent(cleanHandle)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${displayName} (@${cleanHandle}) — FoxPet AI`,
+          text:
+            bio ||
+            `Check out @${cleanHandle}'s FoxPet AI companion profile!`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard copy if user cancels share dialog
+      }
+    }
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 3000);
     }
   }
 
@@ -179,7 +410,7 @@ export default function ProfileClient({
 
   async function handleCopyId() {
     if (navigator.clipboard) {
-      await navigator.clipboard.writeText(user.id);
+      await navigator.clipboard.writeText(`@${username}`);
       setIdCopied(true);
       setTimeout(() => setIdCopied(false), 2500);
     }
@@ -194,37 +425,6 @@ export default function ProfileClient({
         : "Launch your Desktop Pet to apply live resize"
     );
     setTimeout(() => setSizeNotice(null), 3000);
-  }
-
-  function handleExportData() {
-    const payload = {
-      exported_at: new Date().toISOString(),
-      account: {
-        id: user.id,
-        email: user.email,
-        display_name: displayName,
-        focus_goal: focusGoal,
-        member_since: user.createdAt ?? null,
-        vip_active: vipActive,
-        vip_plan: vipPlan,
-      },
-      active_pet_id: activePetId,
-      unlocked_pets: myPets.map((p) => ({
-        id: p.id,
-        name: p.name,
-        rarity: p.rarity,
-      })),
-      orders,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `foxpet-account-${user.id.slice(0, 8)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   async function handleEquipPet(petId: string) {
@@ -251,6 +451,50 @@ export default function ProfileClient({
       setEquipBusyId(null);
     }
   }
+
+  const appDefs: {
+    key: keyof ConnectedApps;
+    label: string;
+    placeholder: string;
+    urlPrefix: string;
+    accent: string;
+    icon: typeof Music;
+  }[] = [
+    {
+      key: "spotify",
+      label: "Spotify",
+      placeholder: "Spotify username or profile URL",
+      urlPrefix: "https://open.spotify.com/user/",
+      accent: "text-emerald-400 border-emerald-400/30 bg-emerald-500/10",
+      icon: Disc3,
+    },
+    {
+      key: "youtube",
+      label: "YouTube",
+      placeholder: "@channel or YouTube URL",
+      urlPrefix: "https://youtube.com/@",
+      accent: "text-rose-400 border-rose-400/30 bg-rose-500/10",
+      icon: Tv,
+    },
+    {
+      key: "github",
+      label: "GitHub",
+      placeholder: "GitHub username or URL",
+      urlPrefix: "https://github.com/",
+      accent: "text-slate-200 border-white/20 bg-white/5",
+      icon: Link2,
+    },
+    {
+      key: "discord",
+      label: "Discord",
+      placeholder: "Discord handle (e.g. dhruv#1234)",
+      urlPrefix: "https://discord.com/users/",
+      accent: "text-indigo-300 border-indigo-400/30 bg-indigo-500/10",
+      icon: Sparkles,
+    },
+  ];
+
+  const isSpotifyConnected = Boolean(connectedApps.spotify);
 
   return (
     <div className="min-h-screen bg-[#090d1a] text-slate-100 px-4 sm:px-6 py-8 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.14),_transparent_55%)]">
@@ -287,18 +531,42 @@ export default function ProfileClient({
 
         {/* Hero Account Identity & Profile Editor Card */}
         <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 sm:p-7 shadow-xl">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="flex items-start sm:items-center gap-4">
-              <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500/25 to-indigo-500/20 border border-orange-400/35 flex items-center justify-center shrink-0 overflow-hidden">
-                {activePet?.preview_image_url ? (
-                  <img
-                    src={activePet.preview_image_url}
-                    alt={activePet.name}
-                    className="w-12 h-12 object-contain"
-                  />
-                ) : (
-                  <User className="w-8 h-8 text-orange-400" />
-                )}
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+            <div className="flex items-start gap-4 sm:gap-5">
+              {/* Profile Photo Uploadable Avatar */}
+              <div className="relative shrink-0">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarSelect}
+                  className="hidden"
+                />
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-orange-500/25 to-indigo-500/20 border border-orange-400/35 flex items-center justify-center overflow-hidden shadow-lg">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : activePet?.preview_image_url ? (
+                    <img
+                      src={activePet.preview_image_url}
+                      alt={activePet.name}
+                      className="w-14 h-14 object-contain"
+                    />
+                  ) : (
+                    <User className="w-9 h-9 text-orange-400" />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Upload Profile Photo"
+                  className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 flex items-center justify-center shadow-md cursor-pointer transition border-2 border-[#11172a]"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
               </div>
 
               <div className="min-w-0">
@@ -327,7 +595,32 @@ export default function ProfileClient({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-400 mt-2">
+                {/* @handle ID */}
+                <div className="mt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyId}
+                    className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-orange-300 hover:text-orange-200 cursor-pointer"
+                  >
+                    <span>@{username}</span>
+                    {idCopied ? (
+                      <Check className="w-3 h-3 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3 h-3 opacity-70" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Bio */}
+                <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                  {bio || (
+                    <span className="text-slate-500 italic">
+                      No bio yet — click Edit Profile to introduce yourself.
+                    </span>
+                  )}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-400 mt-2.5">
                   <span className="inline-flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5 text-slate-500" />
                     {user.email}
@@ -336,38 +629,40 @@ export default function ProfileClient({
                     <Calendar className="w-3.5 h-3.5 text-slate-500" />
                     Member since {memberSince}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyId}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    ID: {user.id.slice(0, 8)}…
-                    {idCopied ? (
-                      <Check className="w-3 h-3 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
-                  </button>
-                </div>
-
-                <div className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-300">
-                  <Target className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-                  <span>
-                    <span className="text-slate-400">Focus Goal:</span>{" "}
-                    {focusGoal}
+                  <span className="inline-flex items-center gap-1.5 text-slate-300">
+                    <Target className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                    <span>{focusGoal}</span>
                   </span>
                 </div>
               </div>
             </div>
 
+            {/* Edit & Share Profile Actions */}
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setEditingProfile((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white cursor-pointer transition"
               >
                 <Edit3 className="w-3.5 h-3.5 text-orange-400" />
                 {editingProfile ? "Cancel Edit" : "Edit Profile"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleShareProfile()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-xs font-bold hover:brightness-110 cursor-pointer transition shadow-lg shadow-orange-500/20"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    Profile Link Copied ✓
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5" />
+                    Share Profile
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -396,6 +691,43 @@ export default function ProfileClient({
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
                 />
               </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Profile ID (@handle)
+                </label>
+                <div className="relative flex items-center">
+                  <AtSign className="w-4 h-4 text-orange-400 absolute left-3" />
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) =>
+                      setUsername(
+                        e.target.value.replace(/^@+/, "").toLowerCase()
+                      )
+                    }
+                    maxLength={32}
+                    required
+                    placeholder="yourhandle"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-orange-400"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Bio
+                </label>
+                <textarea
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  maxLength={240}
+                  rows={2}
+                  placeholder="Tell people what you build, study, or listen to while working..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400 resize-none"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
                   Daily Focus Goal
@@ -408,6 +740,32 @@ export default function ProfileClient({
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#090d1a] border border-white/15 text-sm text-white focus:outline-none focus:border-orange-400"
                 />
               </div>
+
+              <div className="flex flex-col justify-end">
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Profile Photo
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-orange-400" />
+                    Choose Photo
+                  </button>
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveAvatar()}
+                      className="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-medium text-rose-200 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="md:col-span-2 flex justify-end">
                 <button
                   type="submit"
@@ -517,6 +875,230 @@ export default function ProfileClient({
               account
             </div>
           </div>
+        </div>
+
+        {/* Connect Favorite Apps + Spotify Favorite Songs */}
+        <div className="rounded-3xl bg-[#11172a] border border-white/10 p-6 space-y-5">
+          <div>
+            <h2 className="text-lg font-bold text-white">Connected Apps</h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Link your favorite apps like Spotify &amp; YouTube to showcase on
+              your profile.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {appDefs.map((app) => {
+              const Icon = app.icon;
+              const currentVal = connectedApps[app.key] ?? "";
+              const isEditingThis = editingAppKey === app.key;
+              return (
+                <div
+                  key={app.key}
+                  className="rounded-2xl bg-[#0d1326] border border-white/10 p-4 flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`w-8 h-8 rounded-xl border flex items-center justify-center ${app.accent}`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-white">
+                          {app.label}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate max-w-[130px]">
+                          {currentVal ? currentVal : "Not connected"}
+                        </div>
+                      </div>
+                    </div>
+                    {currentVal && (
+                      <a
+                        href={toSafeUrl(currentVal, app.urlPrefix)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-slate-400 hover:text-white"
+                        title={`Open ${app.label}`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+
+                  {isEditingThis ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={appInput}
+                        onChange={(e) => setAppInput(e.target.value)}
+                        placeholder={app.placeholder}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#090d1a] border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={appSaving}
+                          onClick={() =>
+                            void handleSaveAppConnection(app.key, appInput)
+                          }
+                          className="flex-1 py-1.5 rounded-lg bg-orange-500 text-slate-950 text-[11px] font-bold cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAppKey(null);
+                            setAppInput("");
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-300 text-[11px] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAppKey(app.key);
+                          setAppInput(currentVal);
+                        }}
+                        className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition ${
+                          currentVal
+                            ? "bg-white/5 hover:bg-white/10 border-white/15 text-slate-200"
+                            : "bg-orange-500/15 hover:bg-orange-500/25 border-orange-400/30 text-orange-300"
+                        }`}
+                      >
+                        {currentVal ? "Edit" : `Connect ${app.label}`}
+                      </button>
+                      {currentVal && (
+                        <button
+                          type="button"
+                          disabled={appSaving}
+                          onClick={() =>
+                            void handleSaveAppConnection(app.key, "")
+                          }
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/25 text-rose-300 text-[11px] cursor-pointer"
+                        >
+                          Disconnect
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Unlocked when Spotify is Connected: Favorite Songs */}
+          {isSpotifyConnected && (
+            <div className="pt-5 border-t border-white/10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
+                    <Music className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Favorite Spotify Songs
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Add tracks you listen to during deep focus sessions.
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] text-emerald-300 font-medium">
+                  Spotify Connected ✓
+                </span>
+              </div>
+
+              <form
+                onSubmit={handleAddSong}
+                className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1.2fr_auto] gap-2.5"
+              >
+                <input
+                  type="text"
+                  value={songTitle}
+                  onChange={(e) => setSongTitle(e.target.value)}
+                  placeholder="Song title (e.g. Lofi Beats)"
+                  required
+                  className="px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-400"
+                />
+                <input
+                  type="text"
+                  value={songArtist}
+                  onChange={(e) => setSongArtist(e.target.value)}
+                  placeholder="Artist name"
+                  required
+                  className="px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-400"
+                />
+                <input
+                  type="url"
+                  value={songUrl}
+                  onChange={(e) => setSongUrl(e.target.value)}
+                  placeholder="Spotify track link (optional)"
+                  className="px-3 py-2 rounded-xl bg-[#090d1a] border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-400"
+                />
+                <button
+                  type="submit"
+                  disabled={songSaving}
+                  className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Song
+                </button>
+              </form>
+
+              {favoriteSongs.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  No favorite songs added yet — add your first Spotify track
+                  above!
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {favoriteSongs.map((song) => (
+                    <div
+                      key={song.id}
+                      className="rounded-xl bg-[#0d1326] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-white truncate">
+                          {song.title}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate">
+                          {song.artist}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {song.url && (
+                          <a
+                            href={song.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                            title="Play on Spotify"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveSong(song.id)}
+                          className="p-1.5 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                          title="Remove song"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Desktop Companion Power & Auto-Sync Panel */}
