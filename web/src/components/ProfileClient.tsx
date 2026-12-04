@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CompatibilityWidget from "@/components/CompatibilityWidget";
+import FriendsChatPanel from "@/components/FriendsChatPanel";
 import GrowthSections, { PET_ACCESSORIES } from "@/components/GrowthSections";
 import ImageCropModal from "@/components/ImageCropModal";
 import PetPowerControl from "@/components/PetPowerControl";
@@ -140,6 +141,8 @@ export default function ProfileClient({
   const [shareCopied, setShareCopied] = useState(false);
   const [desktopAutoSynced, setDesktopAutoSynced] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
 
   // Editable Profile Details
   const [editingProfile, setEditingProfile] = useState(false);
@@ -516,6 +519,18 @@ export default function ProfileClient({
                   </div>
                   <div>
                     <span className="font-bold text-white">
+                      {followersCount}
+                    </span>{" "}
+                    <span className="text-slate-400">followers</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-white">
+                      {followingCount}
+                    </span>{" "}
+                    <span className="text-slate-400">following</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-white">
                       {activePet?.name ?? activePetId}
                     </span>{" "}
                     <span className="text-slate-400">active</span>
@@ -858,6 +873,14 @@ export default function ProfileClient({
 
         {/* Vibe & Companion Compatibility Checker */}
         <CompatibilityWidget sourceHandleDefault={username} />
+
+        {/* Friends, Followers / Following & Live Chat */}
+        <FriendsChatPanel
+          onCountsChange={(f1, f2) => {
+            setFollowersCount(f1);
+            setFollowingCount(f2);
+          }}
+        />
 
         {/* Streak, Leaderboard, Referral Rewards & Pet Accessories */}
         <GrowthSections

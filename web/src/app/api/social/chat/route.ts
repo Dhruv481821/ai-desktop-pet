@@ -1,0 +1,96 @@
+import { NextResponse } from "next/server";
+import {
+  appendChatMessage,
+  getChatMessages,
+  sanitizeHandle,
+} from "@/lib/socialStore";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+async function resolveTarget(targetHandle: string) {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return null;
+  const clean = sanitizeHandle(targetHandle);
+  const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+  return (
+    (data?.users ?? []).find(
+      (u) =>
+        typeof u.user_metadata?.username === "string" &&
+        sanitizeHandle(u.user_metadata.username) === clean
+    ) ?? null
+  );
+}
+
+export async function GET(req: Request) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Unavailable" }, { status: 503 });
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const withHandle = searchParams.get("with") ?? "";
+  const targetUser = await resolveTarget(withHandle);
+  if (!targetUser) {
+    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
+
+  const messages = await getChatMessages(user.id, targetUser.id);
+  return NextResponse.json({
+    ok: true,
+    meId: user.id,
+    messages,
+  });
+}
+
+export async function POST(req: Request) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Unavailable" }, { status: 503 });
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
+  }
+
+  const body = (await req.json().catch(() => ({}))) as {
+    targetHandle?: string;
+    text?: string;
+  };
+  const text = (body.text ?? "").trim().slice(0, 500);
+  if (!text) {
+    return NextResponse.json({ error: "Message is empty." }, { status: 400 });
+  }
+
+  const targetUser = await resolveTarget(body.targetHandle ?? "");
+  if (!targetUser) {
+    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
+
+  const myHandle =
+    typeof user.user_metadata?.username === "string" &&
+    user.user_metadata.username.trim()
+      ? sanitizeHandle(user.user_metadata.username)
+      : "foxpetuser";
+
+  const messages = await appendChatMessage(user.id, targetUser.id, {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    senderId: user.id,
+    senderHandle: myHandle,
+    text,
+    createdAt: new Date().toISOString(),
+  });
+
+  return NextResponse.json({
+    ok: true,
+    meId: user.id,
+    messages,
+  });
+}

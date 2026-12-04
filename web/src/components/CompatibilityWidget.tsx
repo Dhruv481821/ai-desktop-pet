@@ -7,9 +7,11 @@ import {
   Download,
   Flame,
   HeartHandshake,
+  MessageCircle,
   Share2,
   ShoppingBag,
   Sparkles,
+  UserPlus,
 } from "lucide-react";
 
 interface PetMini {
@@ -55,6 +57,30 @@ export default function CompatibilityWidget({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompatibilityResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [followedTarget, setFollowedTarget] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+
+  async function handleFollowFromCard() {
+    if (!result) return;
+    setFollowBusy(true);
+    try {
+      const res = await fetch("/api/social/follow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetHandle: result.targetHandle,
+          action: followedTarget ? "unfollow" : "follow",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setFollowedTarget(Boolean(json.isFollowing));
+        window.dispatchEvent(new Event("foxpet-social-updated"));
+      }
+    } finally {
+      setFollowBusy(false);
+    }
+  }
 
   async function handleCheck(e: React.FormEvent) {
     e.preventDefault();
@@ -218,7 +244,37 @@ export default function CompatibilityWidget({
             <span className="text-[11px] font-bold uppercase tracking-widest text-orange-300">
               FoxPet AI · Compatibility Card
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={followBusy}
+                onClick={() => void handleFollowFromCard()}
+                className={`px-3 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  followedTarget
+                    ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
+                    : "bg-orange-500 border-orange-400 text-slate-950 font-bold"
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                {followedTarget ? "Following ✓" : "Add Friend"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent("foxpet-open-chat", {
+                      detail: {
+                        handle: result.targetHandle,
+                        name: result.targetName,
+                      },
+                    })
+                  )
+                }
+                className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-semibold text-sky-300 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Chat
+              </button>
               <button
                 type="button"
                 onClick={() => void handleCopyMatch()}
