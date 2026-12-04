@@ -2,13 +2,42 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-function toAutoHandle(displayName: string, fallbackEmail: string): string {
-  const raw = (displayName || fallbackEmail.split("@")[0] || "foxpetuser")
+function toAutoHandle(displayName: string): string {
+  const raw = (displayName || "foxpetuser")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, "_")
     .replace(/[^a-z0-9_.-]/g, "");
   return raw.slice(0, 32) || "foxpetuser";
+}
+
+async function uploadAvatarToStorage(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  userId: string,
+  dataUrl: string
+): Promise<string> {
+  const match = /^data:image\/(jpeg|png|webp);base64,(.+)$/i.exec(dataUrl);
+  if (!match) {
+    throw new Error("Invalid image format.");
+  }
+  const ext = match[1].toLowerCase() === "png" ? "png" : match[1].toLowerCase() === "webp" ? "webp" : "jpg";
+  const contentType = `image/${ext === "jpg" ? "jpeg" : ext}`;
+  const buffer = Buffer.from(match[2], "base64");
+
+  // Ensure public avatars bucket exists (safe if already created)
+  await admin.storage.createBucket("avatars", { public: true }).catch(() => null);
+
+  const filePath = `${userId}.${ext}`;
+  const { error: uploadErr } = await admin.storage
+    .from("avatars")
+    .upload(filePath, buffer, { contentType, upsert: true });
+
+  if (uploadErr) {
+    throw new Error(uploadErr.message);
+  }
+
+  const { data } = admin.storage.from("avatars").getPublicUrl(filePath);
+  return `${data.publicUrl}?v=${Date.now()}`;
 }
 
 export async function POST(req: Request) {
@@ -46,21 +75,23 @@ export async function POST(req: Request) {
       );
     }
 
-    const autoUsername = toAutoHandle(displayName, user.email ?? "");
+    const autoUsername = toAutoHandle(displayName);
     const bio = (body.bio ?? "").trim().slice(0, 240);
     const focusGoal = (body.focusGoal ?? "").trim().slice(0, 100);
-    const avatarUrl = typeof body.avatarUrl === "string" ? body.avatarUrl.trim() : undefined;
+    let finalAvatarUrl =
+      typeof body.avatarUrl === "string" ? body.avatarUrl.trim() : undefined;
 
-    if (
-      avatarUrl &&
-      avatarUrl.length > 0 &&
-      (!/^data:image\/(jpeg|png|webp);base64,/i.test(avatarUrl) ||
-        avatarUrl.length > 180_000)
-    ) {
-      return NextResponse.json(
-        { error: "Invalid or oversized profile photo." },
-        { status: 400 }
-      );
+    if (finalAvatarUrl && finalAvatarUrl.startsWith("data:")) {
+      if (
+        !/^data:image\/(jpeg|png|webp);base64,/i.test(finalAvatarUrl) ||
+        finalAvatarUrl.length > 250_000
+      ) {
+        return NextResponse.json(
+          { error: "Invalid or oversized profile photo." },
+          { status: 400 }
+        );
+      }
+      finalAvatarUrl = await uploadAvatarToStorage(admin, user.id, finalAvatarUrl);
     }
 
     // Enforce universal uniqueness across all users for both display_name and @username
@@ -80,10 +111,10 @@ export async function POST(req: Request) {
         const otherHandle =
           typeof other.user_metadata?.username === "string"
             ? other.user_metadata.username.trim().toLowerCase()
-            : toAutoHandle(otherName, other.email ?? "");
+            : "";
         return (
           (otherName && otherName === normalizedDisplay) ||
-          otherHandle === autoUsername
+          (otherHandle && otherHandle === autoUsername)
         );
       });
 
@@ -100,15 +131,21 @@ export async function POST(req: Request) {
       page += 1;
     }
 
+    // Keep user_metadata strictly lean so auth cookies never exceed Vercel header limits
+    const prevMeta = { ...(user.user_metadata ?? {}) };
+    delete prevMeta.highlight_images;
+    delete prevMeta.connected_apps;
+    delete prevMeta.favorite_songs;
+
     const updatedMeta: Record<string, unknown> = {
-      ...(user.user_metadata ?? {}),
+      ...prevMeta,
       display_name: displayName,
       username: autoUsername,
       bio,
       focus_goal: focusGoal,
     };
-    if (avatarUrl !== undefined) {
-      updatedMeta.avatar_url = avatarUrl;
+    if (finalAvatarUrl !== undefined) {
+      updatedMeta.avatar_url = finalAvatarUrl;
     }
 
     const { error: updateErr } = await admin.auth.admin.updateUserById(user.id, {
@@ -119,16 +156,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: updateErr.message }, { status: 400 });
     }
 
+    // Refresh session cookie immediately with slim metadata
+    await supabase.auth.refreshSession();
+
     return NextResponse.json({
       ok: true,
       displayName,
       username: autoUsername,
       bio,
       focusGoal,
+      avatarUrl: finalAvatarUrl,
     });
-  } catch {
+  } catch (err) {
     return NextResponse.json(
-      { error: "Failed to update profile." },
+      {
+        error:
+          err instanceof Error ? err.message : "Failed to update profile.",
+      },
       { status: 500 }
     );
   }

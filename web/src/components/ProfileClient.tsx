@@ -152,6 +152,9 @@ export default function ProfileClient({
       });
       const json = await res.json();
       if (res.ok && json.ok) {
+        if (typeof json.avatarUrl === "string") {
+          setAvatarUrl(json.avatarUrl);
+        }
         setProfileNotice({ type: "ok", text: "Profile photo updated ✓" });
         setTimeout(() => setProfileNotice(null), 3000);
       } else {
