@@ -5,10 +5,14 @@ import Link from "next/link";
 import MobileAppNav from "@/components/MobileAppNav";
 import {
   ArrowLeft,
+  Check,
   Clock,
+  Copy,
   Play,
+  Plus,
   RotateCcw,
   Send,
+  Share2,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -41,15 +45,18 @@ export default function RoomsClient({
   myPetName,
   myPetImage,
   myLevel,
+  initialRoomCode = null,
 }: {
   myUserId: string;
   myHandle: string;
   myPetName: string;
   myPetImage: string;
   myLevel: number;
+  initialRoomCode?: string | null;
 }) {
-  const [roomId, setRoomId] = useState("deep-coding");
+  const [roomId, setRoomId] = useState(initialRoomCode || "deep-coding");
   const [customRoom, setCustomRoom] = useState("");
+  const [copiedRoomLink, setCopiedRoomLink] = useState(false);
   const [peers, setPeers] = useState<RoomPeer[]>([]);
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -149,6 +156,30 @@ export default function RoomsClient({
     });
   };
 
+  const handleCreateRoom = () => {
+    const lower = "abcdefghijklmnopqrstuvwxyz";
+    const digits = "0123456789";
+    const specials = "!@#$%*_-";
+    const all = lower + digits + specials;
+    const chars = [
+      lower[Math.floor(Math.random() * lower.length)],
+      digits[Math.floor(Math.random() * digits.length)],
+      specials[Math.floor(Math.random() * specials.length)],
+    ];
+    for (let i = 3; i < 12; i++) {
+      chars.push(all[Math.floor(Math.random() * all.length)]);
+    }
+    // Shuffle
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    setRoomId(chars.join(""));
+  };
+
+  const getRoomInviteUrl = () =>
+    `${window.location.origin}/rooms?code=${encodeURIComponent(roomId)}`;
+
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
@@ -169,34 +200,89 @@ export default function RoomsClient({
             </h1>
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const clean = customRoom
-                .trim()
-                .toLowerCase()
-                .replace(/[^a-z0-9-]/g, "");
-              if (clean) {
-                setRoomId(clean);
-                setCustomRoom("");
-              }
-            }}
-            className="flex items-center gap-2"
-          >
-            <input
-              type="text"
-              value={customRoom}
-              onChange={(e) => setCustomRoom(e.target.value)}
-              placeholder="Custom room code..."
-              className="rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none"
-            />
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              type="submit"
-              className="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white cursor-pointer"
+              type="button"
+              onClick={handleCreateRoom}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              Join
+              <Plus className="w-3.5 h-3.5" />
+              Create Room
             </button>
-          </form>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = customRoom.trim().slice(0, 32);
+                if (clean) {
+                  setRoomId(clean);
+                  setCustomRoom("");
+                }
+              }}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={customRoom}
+                onChange={(e) => setCustomRoom(e.target.value)}
+                placeholder="Enter room code..."
+                className="rounded-xl bg-white/5 border border-white/10 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none w-36"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white cursor-pointer"
+              >
+                Join
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Active Room Code & Invite Link Bar */}
+        <div className="rounded-2xl bg-[#11172a] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs">
+            <span className="text-slate-400">Room Code: </span>
+            <code className="px-2 py-0.5 rounded bg-white/10 text-orange-300 font-mono font-bold">
+              {roomId}
+            </code>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(getRoomInviteUrl());
+                setCopiedRoomLink(true);
+                setTimeout(() => setCopiedRoomLink(false), 2000);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {copiedRoomLink ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-orange-400" />
+              )}
+              {copiedRoomLink ? "Invite Copied ✓" : "Copy Invite Link"}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const url = getRoomInviteUrl();
+                const text = `Join my FoxPet AI Focus Room (${roomId}): ${url}`;
+                if (navigator.share) {
+                  try {
+                    await navigator.share({ title: "Focus Room Invite", text, url });
+                    return;
+                  } catch {
+                    // fallback
+                  }
+                }
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+              }}
+              className="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share
+            </button>
+          </div>
         </div>
 
         {/* Room Tabs */}

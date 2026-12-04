@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   Download,
   KeyRound,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
 
 let cachedCatalog: { data: PetCatalogItem[]; expiresAt: number } | null = null;
 let cachedPromoCount: { count: number; expiresAt: number } | null = null;
@@ -77,7 +80,21 @@ async function getPromoClaimCount(
   return val;
 }
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ desktop?: string }>;
+}) {
+  const [{ desktop }, reqHeaders] = await Promise.all([
+    searchParams,
+    headers(),
+  ]);
+  const ua = reqHeaders.get("user-agent") ?? "";
+  const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  if (isMobileUa && desktop !== "1") {
+    redirect("/app");
+  }
+
   const supabase = await createSupabaseServerClient();
   const admin = createSupabaseAdminClient();
   const [pets, authUser] = await Promise.all([
@@ -137,6 +154,9 @@ export default async function HomePage() {
     (!subRes.data.current_period_end ||
       new Date(subRes.data.current_period_end).getTime() > Date.now())
   ) {
+    initialHasVip = true;
+  }
+  if (authUser?.email && (await isAuthorizedAdmin(authUser.email))) {
     initialHasVip = true;
   }
   if (promoClaimRes.data || unlockedSet.size > FREE_STARTER_IDS.length) {

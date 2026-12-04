@@ -295,3 +295,39 @@ export async function appendChatMessage(
 
   return next;
 }
+
+export async function getBlockedIds(userId: string): Promise<string[]> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return [];
+  const data = await readJson<{ blocked: string[] }>(
+    admin,
+    `blocked/${userId}.json`,
+    { blocked: [] }
+  );
+  return Array.isArray(data.blocked) ? data.blocked : [];
+}
+
+export async function toggleBlockUser(
+  meId: string,
+  targetId: string,
+  action: "block" | "unblock"
+): Promise<string[]> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return [];
+  const current = await getBlockedIds(meId);
+  const next =
+    action === "block"
+      ? Array.from(new Set([...current, targetId]))
+      : current.filter((id) => id !== targetId);
+
+  await writeJson(admin, `blocked/${meId}.json`, { blocked: next });
+
+  if (action === "block") {
+    // Also remove follow connections when blocking
+    await Promise.all([
+      toggleFollow(meId, targetId, "unfollow"),
+      toggleFollow(meId, targetId, "remove_follower"),
+    ]);
+  }
+  return next;
+}

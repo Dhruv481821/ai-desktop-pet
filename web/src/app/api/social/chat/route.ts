@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   appendChatMessage,
+  getBlockedIds,
   getChatMessages,
   sanitizeHandle,
 } from "@/lib/socialStore";
@@ -86,6 +87,17 @@ export async function POST(req: Request) {
   const targetUser = await resolveTarget(body.targetHandle ?? "");
   if (!targetUser) {
     return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
+
+  const [myBlocked, theirBlocked] = await Promise.all([
+    getBlockedIds(user.id),
+    getBlockedIds(targetUser.id),
+  ]);
+  if (myBlocked.includes(targetUser.id) || theirBlocked.includes(user.id)) {
+    return NextResponse.json(
+      { error: "Messaging is unavailable because one of you has blocked the other." },
+      { status: 403 }
+    );
   }
 
   const myHandle =

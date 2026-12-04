@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import AppDashboardClient from "@/components/AppDashboardClient";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
 import { getEconomy } from "@/lib/economyStore";
 import { FALLBACK_PET_CATALOG, FREE_STARTER_IDS } from "@/lib/pets";
 import { sanitizeHandle } from "@/lib/socialStore";
@@ -6,7 +9,21 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function MobileAppDashboardPage() {
+export default async function MobileAppDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mobile?: string }>;
+}) {
+  const [{ mobile }, reqHeaders] = await Promise.all([
+    searchParams,
+    headers(),
+  ]);
+  const ua = reqHeaders.get("user-agent") ?? "";
+  const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  if (!isMobileUa && mobile !== "1") {
+    redirect("/");
+  }
+
   const supabase = await createSupabaseServerClient();
   const user = supabase
     ? await supabase.auth
@@ -39,12 +56,19 @@ export default async function MobileAppDashboardPage() {
 
   const unlockedSet = new Set<string>(FREE_STARTER_IDS);
   if (user && supabase) {
-    const { data: unlockedRows } = await supabase
-      .from("user_unlocked_pets")
-      .select("pet_id")
-      .eq("user_id", user.id);
-    for (const r of unlockedRows ?? []) {
-      if (r.pet_id) unlockedSet.add(r.pet_id);
+    const isAdmin = await isAuthorizedAdmin(user.email);
+    if (isAdmin) {
+      for (const p of FALLBACK_PET_CATALOG) {
+        unlockedSet.add(p.id);
+      }
+    } else {
+      const { data: unlockedRows } = await supabase
+        .from("user_unlocked_pets")
+        .select("pet_id")
+        .eq("user_id", user.id);
+      for (const r of unlockedRows ?? []) {
+        if (r.pet_id) unlockedSet.add(r.pet_id);
+      }
     }
   }
 

@@ -6,7 +6,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function RoomsPage() {
+export default async function RoomsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string }>;
+}) {
+  const { code } = await searchParams;
+  const initialRoomCode = code ? code.trim().slice(0, 32) : null;
   const supabase = await createSupabaseServerClient();
   const user = supabase
     ? await supabase.auth
@@ -43,6 +49,7 @@ export default async function RoomsPage() {
       myPetName={pet.name}
       myPetImage={pet.preview_image_url || "/assets/fox.png"}
       myLevel={econ?.level ?? 1}
+      initialRoomCode={initialRoomCode}
     />
   );
 }

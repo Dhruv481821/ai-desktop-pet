@@ -2,12 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, MessageCircle, UserCheck, UserPlus } from "lucide-react";
+import {
+  Ban,
+  Check,
+  Loader2,
+  MessageCircle,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 
 type PublicProfileActionsProps = {
   targetHandle: string;
   initialIsFollowing: boolean;
   initialIsFollower: boolean;
+  initialIsBlocked?: boolean;
   isOwnProfile: boolean;
   isSignedIn: boolean;
 };
@@ -16,11 +24,13 @@ export default function PublicProfileActions({
   targetHandle,
   initialIsFollowing,
   initialIsFollower,
+  initialIsBlocked = false,
   isOwnProfile,
   isSignedIn,
 }: PublicProfileActionsProps) {
   const router = useRouter();
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
+  const [isBlocked, setIsBlocked] = useState(initialIsBlocked);
   const [busy, setBusy] = useState(false);
 
   if (isOwnProfile) {
@@ -120,6 +130,42 @@ export default function PublicProfileActions({
       >
         <MessageCircle className="w-3.5 h-3.5 text-orange-400" />
         Message
+      </button>
+
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          if (!isSignedIn) {
+            router.push(`/auth?next=${encodeURIComponent(`/u/@${targetHandle}`)}`);
+            return;
+          }
+          const nextBlocked = !isBlocked;
+          setIsBlocked(nextBlocked);
+          if (nextBlocked) setIsFollowing(false);
+          setBusy(true);
+          try {
+            const res = await fetch("/api/social/block", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                targetHandle,
+                action: nextBlocked ? "block" : "unblock",
+              }),
+            });
+            if (!res.ok) setIsBlocked(!nextBlocked);
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className={`px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+          isBlocked
+            ? "bg-rose-500/20 border-rose-400/40 text-rose-300"
+            : "bg-white/5 hover:bg-rose-500/15 border-white/10 text-slate-300 hover:text-rose-300"
+        }`}
+      >
+        <Ban className="w-3.5 h-3.5" />
+        {isBlocked ? "Blocked" : "Block"}
       </button>
     </div>
   );

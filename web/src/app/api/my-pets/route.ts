@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { FREE_STARTER_IDS } from "@/lib/pets";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
+import { FALLBACK_PET_CATALOG, FREE_STARTER_IDS } from "@/lib/pets";
 import {
   createSupabaseServerClient,
   createSupabaseTokenClient,
@@ -53,12 +54,17 @@ export async function GET(request: Request) {
     unlockedSet.add(row.pet_id);
   }
 
+  const isAdmin = await isAuthorizedAdmin(user.email);
   const hasActiveVip =
-    subRow?.status === "active" &&
-    (!subRow.current_period_end ||
-      new Date(subRow.current_period_end).getTime() > Date.now());
+    isAdmin ||
+    (subRow?.status === "active" &&
+      (!subRow.current_period_end ||
+        new Date(subRow.current_period_end).getTime() > Date.now()));
 
   if (hasActiveVip) {
+    for (const p of FALLBACK_PET_CATALOG) {
+      unlockedSet.add(p.id);
+    }
     const { data: allPets } = await supabase
       .from("pet_catalog")
       .select("id")

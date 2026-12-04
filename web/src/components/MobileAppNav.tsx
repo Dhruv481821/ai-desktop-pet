@@ -18,7 +18,7 @@ export default function MobileAppNav() {
   return (
     <nav
       aria-label="Mobile App Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 h-16 bg-[#0a0f1e]/95 backdrop-blur-lg border-t border-white/10 flex items-center justify-around px-2 pb-safe"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-[#0a0f1e]/95 backdrop-blur-lg border-t border-white/10 flex items-center justify-around px-2 pb-safe"
     >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;

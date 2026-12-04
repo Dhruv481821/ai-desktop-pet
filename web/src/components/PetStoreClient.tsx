@@ -581,7 +581,7 @@ export default function PetStoreClient({
             Unlock All Special-Grade Sovereign Characters ✨
           </h3>
           <p className="text-xs text-slate-300 mt-1">
-            Includes Celestial Dragon Emperor, Astral Sovereign Kitsune, Solar Seraph Owl, Void Eclipse Wolf &amp; more.
+            Includes Harry Potter, Hermione Granger, Ron Weasley, Dobby, Dumbledore &amp; Snape Special-Grade Wizarding companions!
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5 shrink-0">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Download, RefreshCw, X } from "lucide-react";
 
-export const APP_VERSION = "2.1.0";
+export const APP_VERSION = "2.2.0";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -192,7 +192,7 @@ export default function PwaManager() {
       )}
 
       {showInstallBanner && (
-        <div className="fixed bottom-20 left-4 z-40 max-w-xs rounded-2xl bg-[#11172a]/95 backdrop-blur-md border border-white/15 px-3.5 py-2.5 shadow-2xl flex items-center gap-3">
+        <div className="md:hidden fixed bottom-20 left-4 z-40 max-w-xs rounded-2xl bg-[#11172a]/95 backdrop-blur-md border border-white/15 px-3.5 py-2.5 shadow-2xl flex items-center gap-3">
           <img src="/icon.png" alt="FoxPet" className="w-8 h-8 rounded-lg shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-white truncate">FoxPet Mobile App</p>

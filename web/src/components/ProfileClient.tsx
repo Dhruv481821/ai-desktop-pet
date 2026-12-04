@@ -148,6 +148,26 @@ export default function ProfileClient({
     "followers" | "following" | null
   >(null);
 
+  useEffect(() => {
+    let active = true;
+    const loadFollowCounts = () => {
+      fetch("/api/social/follow", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => {
+          if (!active || !data?.ok) return;
+          setFollowersCount(data.followersCount ?? 0);
+          setFollowingCount(data.followingCount ?? 0);
+        })
+        .catch(() => null);
+    };
+    loadFollowCounts();
+    window.addEventListener("foxpet-social-updated", loadFollowCounts);
+    return () => {
+      active = false;
+      window.removeEventListener("foxpet-social-updated", loadFollowCounts);
+    };
+  }, []);
+
   // Editable Profile Details
   const [editingProfile, setEditingProfile] = useState(false);
   const [displayName, setDisplayName] = useState(

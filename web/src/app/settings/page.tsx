@@ -1,4 +1,5 @@
 import SettingsClient from "@/components/SettingsClient";
+import { getEconomy } from "@/lib/economyStore";
 import { sanitizeHandle } from "@/lib/socialStore";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -30,12 +31,15 @@ export default async function SettingsPage() {
       ? meta.avatar_url
       : null;
 
+  const econ = user ? await getEconomy(user.id) : null;
+
   return (
     <SettingsClient
       isSignedIn={Boolean(user)}
       displayName={displayName}
       handle={handle}
       avatarUrl={avatarUrl}
+      totalFocusMinutes={econ?.totalFocusMinutes ?? 0}
     />
   );
 }

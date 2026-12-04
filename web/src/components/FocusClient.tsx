@@ -16,23 +16,29 @@ import {
   Trophy,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { showLocalPushNotification } from "@/components/PwaManager";
 import MobileAppNav from "@/components/MobileAppNav";
-import type { UserEconomy } from "@/lib/economyStore";
+import { getPetCoinPrice, type UserEconomy } from "@/lib/economyStore";
+import { FALLBACK_PET_CATALOG, type PetRarity } from "@/lib/pets";
 
 type SoundMode = "off" | "rain" | "lofi" | "brown";
 
 export default function FocusClient({
   isSignedIn,
-  petName,
-  petImage,
+  initialActivePetId = "fox",
+  initialUnlockedIds = ["fox", "cat", "bot"],
+  petName: initialPetName,
+  petImage: initialPetImage,
   initialEconomy,
   initialCurrentLevelXp,
   initialNextLevelXp,
   initialStreak,
 }: {
   isSignedIn: boolean;
+  initialActivePetId?: string;
+  initialUnlockedIds?: string[];
   petName: string;
   petImage: string;
   initialEconomy: UserEconomy;
@@ -41,6 +47,18 @@ export default function FocusClient({
   initialStreak: number;
 }) {
   const [economy, setEconomy] = useState<UserEconomy>(initialEconomy);
+  const [activePetId, setActivePetId] = useState(initialActivePetId);
+  const [unlockedIds, setUnlockedIds] = useState<Set<string>>(
+    () => new Set(initialUnlockedIds)
+  );
+  const [coinsModalOpen, setCoinsModalOpen] = useState(false);
+  const [storeFilter, setStoreFilter] = useState<PetRarity>("normal");
+  const [storeMsg, setStoreMsg] = useState<string | null>(null);
+  const [buyingId, setBuyingId] = useState<string | null>(null);
+
+  const activePetObj = FALLBACK_PET_CATALOG.find((p) => p.id === activePetId);
+  const petName = activePetObj?.name || initialPetName;
+  const petImage = activePetObj?.preview_image_url || initialPetImage;
   const [currentLevelXp, setCurrentLevelXp] = useState(initialCurrentLevelXp);
   const [nextLevelXp, setNextLevelXp] = useState(initialNextLevelXp);
   const [streak, setStreak] = useState(initialStreak);
@@ -260,10 +278,18 @@ export default function FocusClient({
             App Home
           </Link>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                setStoreMsg(null);
+                setCoinsModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-bold transition cursor-pointer shadow"
+              title="Open FoxCoins Wallet & Quick Pet Store"
+            >
               <Coins className="w-3.5 h-3.5" />
-              {economy.coins}
-            </span>
+              {economy.coins} 🪙
+            </button>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-xs font-bold">
               <Flame className="w-3.5 h-3.5" />
               {streak}d
@@ -497,6 +523,182 @@ export default function FocusClient({
         </div>
 
       </div>
+
+      {/* FoxCoins Wallet & Quick Pet Store Modal */}
+      {coinsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setCoinsModalOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#11172a] border border-white/15 max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
+              <div>
+                <p className="text-xs text-amber-300 font-bold uppercase tracking-wider">
+                  FoxCoins Wallet
+                </p>
+                <h2 className="text-lg font-extrabold text-white flex items-center gap-2">
+                  <Coins className="w-5 h-5 text-amber-400" />
+                  {economy.coins} FoxCoins
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCoinsModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-5 pt-3 pb-2 flex gap-1.5 overflow-x-auto shrink-0 border-b border-white/5">
+              {(
+                [
+                  { id: "normal", label: "Normal" },
+                  { id: "rare", label: "Rare" },
+                  { id: "super_rare", label: "Super Rare" },
+                  { id: "special", label: "Special ✨" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setStoreFilter(t.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold shrink-0 cursor-pointer ${
+                    storeFilter === t.id
+                      ? "bg-orange-500 text-slate-950 font-bold"
+                      : "bg-white/5 text-slate-300"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {storeMsg && (
+              <div className="mx-5 mt-3 rounded-xl bg-indigo-500/15 border border-indigo-400/30 px-3 py-2 text-xs text-indigo-200 shrink-0">
+                {storeMsg}
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-3">
+              {FALLBACK_PET_CATALOG.filter((p) => p.rarity === storeFilter).map(
+                (pet) => {
+                  const cost = getPetCoinPrice(pet.price_inr, pet.rarity);
+                  const isUnlocked = unlockedIds.has(pet.id) || pet.is_free;
+                  const isActive = activePetId === pet.id;
+                  const canAfford = economy.coins >= cost;
+                  const busy = buyingId === pet.id;
+
+                  return (
+                    <div
+                      key={pet.id}
+                      className="rounded-2xl bg-[#090d1a] border border-white/10 p-3 flex flex-col justify-between text-center"
+                    >
+                      <div>
+                        {pet.preview_image_url ? (
+                          <img
+                            src={pet.preview_image_url}
+                            alt={pet.name}
+                            className="w-14 h-14 object-contain mx-auto"
+                          />
+                        ) : (
+                          <div
+                            className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center border border-white/15"
+                            style={{ backgroundColor: `${pet.accent_color}22` }}
+                          >
+                            <Sparkles
+                              className="w-5 h-5"
+                              style={{ color: pet.accent_color }}
+                            />
+                          </div>
+                        )}
+                        <p className="text-xs font-bold text-white mt-2 truncate">
+                          {pet.name}
+                        </p>
+                      </div>
+
+                      {isActive ? (
+                        <span className="mt-2 py-1.5 rounded-xl bg-orange-500/20 text-orange-300 text-[11px] font-bold">
+                          Active ✓
+                        </span>
+                      ) : isUnlocked ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            setBuyingId(pet.id);
+                            try {
+                              const r = await fetch("/api/profile/active-pet", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ petId: pet.id }),
+                              });
+                              if (r.ok) {
+                                setActivePetId(pet.id);
+                                setStoreMsg(`${pet.name} is now active! ✨`);
+                              }
+                            } finally {
+                              setBuyingId(null);
+                            }
+                          }}
+                          className="mt-2 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[11px] font-bold cursor-pointer"
+                        >
+                          {busy ? "..." : "Activate"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canAfford || busy || !isSignedIn}
+                          onClick={async () => {
+                            setBuyingId(pet.id);
+                            setStoreMsg(null);
+                            try {
+                              const r = await fetch("/api/economy", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  action: "unlock_pet",
+                                  petId: pet.id,
+                                }),
+                              });
+                              const j = await r.json();
+                              if (r.ok && j.ok) {
+                                setEconomy(j.economy);
+                                setUnlockedIds(
+                                  (prev) => new Set([...prev, pet.id])
+                                );
+                                setStoreMsg(`Unlocked ${pet.name} with ${cost} 🪙!`);
+                              } else {
+                                setStoreMsg(j.error || "Could not unlock.");
+                              }
+                            } finally {
+                              setBuyingId(null);
+                            }
+                          }}
+                          className={`mt-2 py-1.5 px-2 rounded-xl text-[11px] font-bold transition ${
+                            canAfford && isSignedIn
+                              ? "bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer"
+                              : "bg-white/5 text-slate-400 opacity-70 cursor-not-allowed"
+                          }`}
+                        >
+                          {busy
+                            ? "Buying..."
+                            : canAfford
+                              ? `Buy · ${cost} 🪙`
+                              : `Need ${cost} 🪙`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <MobileAppNav />
     </div>

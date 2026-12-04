@@ -1,6 +1,7 @@
 import FocusClient from "@/components/FocusClient";
+import { isAuthorizedAdmin } from "@/lib/adminAuth";
 import { getEconomy, xpForLevel } from "@/lib/economyStore";
-import { FALLBACK_PET_CATALOG } from "@/lib/pets";
+import { FALLBACK_PET_CATALOG, FREE_STARTER_IDS } from "@/lib/pets";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -46,9 +47,29 @@ export default async function FocusPage() {
         },
       };
 
+  const unlockedSet = new Set<string>(FREE_STARTER_IDS);
+  if (user && supabase) {
+    const isAdmin = await isAuthorizedAdmin(user.email);
+    if (isAdmin) {
+      for (const p of FALLBACK_PET_CATALOG) {
+        unlockedSet.add(p.id);
+      }
+    } else {
+      const { data: rows } = await supabase
+        .from("user_unlocked_pets")
+        .select("pet_id")
+        .eq("user_id", user.id);
+      for (const r of rows ?? []) {
+        if (r.pet_id) unlockedSet.add(r.pet_id);
+      }
+    }
+  }
+
   return (
     <FocusClient
       isSignedIn={Boolean(user)}
+      initialActivePetId={pet.id}
+      initialUnlockedIds={[...unlockedSet]}
       petName={pet.name}
       petImage={pet.preview_image_url || "/assets/fox.png"}
       initialEconomy={economy}
