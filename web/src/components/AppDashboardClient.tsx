@@ -8,6 +8,7 @@ import {
   Flame,
   MessageCircle,
   Play,
+  Plus,
   Sparkles,
   Store,
   Trophy,
@@ -111,6 +112,13 @@ export default function AppDashboardClient({
         </div>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/feed?compose=1"
+            className="px-2.5 py-1.5 rounded-full bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/40 text-orange-300 text-xs font-bold inline-flex items-center gap-1 shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Post
+          </Link>
           <NavbarNotifications initialSignedIn={isSignedIn} />
           <NavbarMessages initialSignedIn={isSignedIn} />
         </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "foxpet-static-v3";
+const CACHE_NAME = "foxpet-static-v4";
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Download, RefreshCw, X } from "lucide-react";
 
-export const APP_VERSION = "2.2.0";
+export const APP_VERSION = "2.3.0";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
