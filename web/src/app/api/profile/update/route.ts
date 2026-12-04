@@ -160,6 +160,7 @@ export async function POST(req: Request) {
       bio,
       focus_goal: focusGoal,
       banner_theme: bannerTheme,
+      profile_completed: true,
     };
     if (finalAvatarUrl !== undefined) {
       updatedMeta.avatar_url = finalAvatarUrl;

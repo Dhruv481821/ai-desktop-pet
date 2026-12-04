@@ -471,14 +471,8 @@ export default function ProfileClient({
                         alt={displayName}
                         className="w-full h-full object-cover"
                       />
-                    ) : activePet?.preview_image_url ? (
-                      <img
-                        src={activePet.preview_image_url}
-                        alt={activePet.name}
-                        className="w-20 h-20 object-contain"
-                      />
                     ) : (
-                      <User className="w-12 h-12 text-orange-400" />
+                      <User className="w-12 h-12 text-slate-300" />
                     )}
                   </div>
                 </div>

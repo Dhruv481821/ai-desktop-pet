@@ -84,7 +84,11 @@ export default function AuthPage() {
       if (error) {
         setMessage({ type: "err", text: error.message });
       } else if (data.session) {
-        router.push("/");
+        const meta = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+        const needsOnboarding =
+          meta.profile_completed !== true &&
+          !(typeof meta.display_name === "string" && meta.display_name.trim());
+        router.push(needsOnboarding ? "/onboarding" : "/");
         router.refresh();
       } else {
         setMessage({
@@ -95,7 +99,7 @@ export default function AuthPage() {
       return;
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
@@ -103,7 +107,11 @@ export default function AuthPage() {
     if (error) {
       setMessage({ type: "err", text: error.message });
     } else {
-      router.push("/");
+      const meta = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+      const needsOnboarding =
+        meta.profile_completed !== true &&
+        !(typeof meta.display_name === "string" && meta.display_name.trim());
+      router.push(needsOnboarding ? "/onboarding" : "/");
       router.refresh();
     }
   }
@@ -257,6 +265,38 @@ export default function AuthPage() {
             <Sparkles className="w-4 h-4 text-orange-500" />
             Continue with Google
           </button>
+
+          <div className="mt-4 pt-4 border-t border-white/10 text-center text-xs text-slate-400">
+            {mode === "signup" ? (
+              <>
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signin");
+                    setMessage(null);
+                  }}
+                  className="text-orange-400 hover:text-orange-300 font-semibold cursor-pointer"
+                >
+                  Sign In
+                </button>
+              </>
+            ) : (
+              <>
+                New to FoxPet AI?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signup");
+                    setMessage(null);
+                  }}
+                  className="text-orange-400 hover:text-orange-300 font-semibold cursor-pointer"
+                >
+                  Create New Account →
+                </button>
+              </>
+            )}
+          </div>
 
           {message && (
             <div

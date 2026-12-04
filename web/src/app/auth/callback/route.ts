@@ -36,7 +36,14 @@ export async function GET(request: Request) {
             await supabase.auth.refreshSession().catch(() => null);
           }
         }
-        return NextResponse.redirect(`${origin}${safeNext}`);
+        const hasName =
+          typeof meta.display_name === "string" &&
+          meta.display_name.trim().length > 0;
+        const needsOnboarding = meta.profile_completed !== true && !hasName;
+        const dest = needsOnboarding
+          ? `/onboarding?next=${encodeURIComponent(safeNext)}`
+          : safeNext;
+        return NextResponse.redirect(`${origin}${dest}`);
       }
     }
   }

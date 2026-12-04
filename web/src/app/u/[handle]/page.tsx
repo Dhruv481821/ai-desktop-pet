@@ -155,14 +155,8 @@ export default async function PublicProfilePage({
                       alt={displayName}
                       className="w-full h-full object-cover"
                     />
-                  ) : activePet?.preview_image_url ? (
-                    <img
-                      src={activePet.preview_image_url}
-                      alt={activePet.name}
-                      className="w-14 h-14 object-contain"
-                    />
                   ) : (
-                    <User className="w-9 h-9 text-orange-400" />
+                    <User className="w-9 h-9 text-slate-300" />
                   )}
                 </div>
               </div>
