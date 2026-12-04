@@ -6,6 +6,7 @@ import {
   FREE_STARTER_IDS,
   type PetCatalogItem,
 } from "@/lib/pets";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function ProfilePage() {
@@ -21,26 +22,47 @@ export default async function ProfilePage() {
     redirect("/auth");
   }
 
-  const [{ data: catalogRows }, { data: unlockedRows }, { data: subRow }, isAdmin] =
-    await Promise.all([
-      supabase
-        .from("pet_catalog")
-        .select(
-          "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sort_order"
-        )
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("user_unlocked_pets")
-        .select("pet_id")
-        .eq("user_id", user.id),
-      supabase
-        .from("subscriptions")
-        .select("plan, status, current_period_end")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      isAuthorizedAdmin(user.email),
-    ]);
+  const admin = createSupabaseAdminClient();
+  const [
+    { data: catalogRows },
+    { data: unlockedRows },
+    { data: subRow },
+    isAdmin,
+    promoCountRes,
+    promoClaimRes,
+  ] = await Promise.all([
+    supabase
+      .from("pet_catalog")
+      .select(
+        "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sort_order"
+      )
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("user_unlocked_pets")
+      .select("pet_id")
+      .eq("user_id", user.id),
+    supabase
+      .from("subscriptions")
+      .select("plan, status, current_period_end")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    isAuthorizedAdmin(user.email),
+    admin
+      ? admin
+          .from("launch_promo_claims")
+          .select("user_id", { count: "exact", head: true })
+      : Promise.resolve({ count: 0 }),
+    admin
+      ? admin
+          .from("launch_promo_claims")
+          .select("pet_id, claim_number")
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const promoRemaining = Math.max(0, 100 - (promoCountRes.count ?? 0));
 
   const unlockedSet = new Set<string>(FREE_STARTER_IDS);
   for (const row of unlockedRows ?? []) {
@@ -112,8 +134,11 @@ export default async function ProfilePage() {
       initialActivePetId={initialActivePetId}
       unlockedPetIds={Array.from(unlockedSet)}
       allPets={enrichedPets}
-      promoRemaining={0}
-      promoClaim={null}
+      promoRemaining={promoRemaining}
+      promoClaim={
+        (promoClaimRes.data as { pet_id: string; claim_number: number } | null) ??
+        null
+      }
       orders={[]}
     />
   );

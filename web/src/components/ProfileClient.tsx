@@ -16,10 +16,10 @@ import {
   Copy,
   Crown,
   Edit3,
-  ExternalLink,
+  Gift,
   Link2,
   LogOut,
-  Music,
+  PartyPopper,
   Plus,
   Save,
   Share2,
@@ -30,7 +30,11 @@ import {
   User,
   X,
 } from "lucide-react";
-import { RARITY_META, type PetCatalogItem } from "@/lib/pets";
+import {
+  FREE_STARTER_IDS,
+  RARITY_META,
+  type PetCatalogItem,
+} from "@/lib/pets";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface ProfileLink {
@@ -113,10 +117,19 @@ export default function ProfileClient({
   initialActivePetId,
   unlockedPetIds: initialUnlocked,
   allPets,
+  promoRemaining: initialPromoRemaining,
+  promoClaim: initialPromoClaim,
 }: ProfileClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [unlockedIds, setUnlockedIds] = useState<string[]>(initialUnlocked);
+  const [promoClaim, setPromoClaim] = useState(initialPromoClaim);
+  const [promoRemaining, setPromoRemaining] = useState(initialPromoRemaining);
+  const [selectedPromoPet, setSelectedPromoPet] = useState(
+    allPets.find((p) => p.rarity === "normal")?.id ?? "panda"
+  );
+  const [claimingPromo, setClaimingPromo] = useState(false);
+  const [promoErr, setPromoErr] = useState<string | null>(null);
   const [accessory, setAccessory] = useState<string>(
     user.petAccessory || "none"
   );
@@ -360,6 +373,36 @@ export default function ProfileClient({
     }
   }
 
+  async function handleClaimFreePet() {
+    setClaimingPromo(true);
+    setPromoErr(null);
+    try {
+      const res = await fetch("/api/promo/claim-first-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ petId: selectedPromoPet }),
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setPromoClaim(json.claim);
+        setUnlockedIds((prev) =>
+          Array.from(new Set([...prev, selectedPromoPet]))
+        );
+        setPromoRemaining((prev) => Math.max(0, prev - 1));
+        setProfileNotice({
+          type: "ok",
+          text: `${json.petName ?? selectedPromoPet} unlocked FREE! Added to Your Companions ✓`,
+        });
+      } else {
+        setPromoErr(json.error || "Could not claim reward.");
+      }
+    } catch {
+      setPromoErr("Network error while claiming. Please try again.");
+    } finally {
+      setClaimingPromo(false);
+    }
+  }
+
   const publicUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/u/${encodeURIComponent(username)}`
@@ -369,8 +412,8 @@ export default function ProfileClient({
     BANNER_THEMES[bannerTheme]?.className ?? BANNER_THEMES.sunset.className;
 
   return (
-    <div className="min-h-screen bg-[#090d1a] text-slate-100 px-4 sm:px-6 py-8 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.14),_transparent_55%)]">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-[#090d1a] text-slate-100 py-8 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.14),_transparent_55%)]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 space-y-6">
         {/* Top Navigation Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
@@ -393,10 +436,10 @@ export default function ProfileClient({
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white cursor-pointer transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-semibold text-rose-300 cursor-pointer transition"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Sign Out
+              Log Out
             </button>
           </div>
         </div>
@@ -732,6 +775,59 @@ export default function ProfileClient({
               </form>
             )}
         </div>
+
+        {/* Claim 1 Free Normal Pet (ONLY shown until user claims!) */}
+        {!promoClaim &&
+          promoRemaining > 0 &&
+          unlockedIds.length <= FREE_STARTER_IDS.length && (
+            <div className="rounded-3xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-sky-500/10 border border-emerald-400/30 p-6 space-y-3">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                    <Gift className="w-4 h-4" />
+                    First 100 Users Launch Gift · {promoRemaining}/100 Left
+                  </div>
+                  <h2 className="text-lg font-bold text-white mt-1">
+                    Claim 1 Normal Pet Completely FREE!
+                  </h2>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    Pick any Normal pet below — it unlocks permanently and this
+                    offer disappears once claimed.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <select
+                    value={selectedPromoPet}
+                    onChange={(e) => setSelectedPromoPet(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-[#0d1326] border border-white/20 text-xs text-white"
+                  >
+                    {allPets
+                      .filter((p) => p.rarity === "normal")
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} (Worth ₹{p.price_inr})
+                        </option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void handleClaimFreePet()}
+                    disabled={claimingPromo}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                  >
+                    <PartyPopper className="w-3.5 h-3.5" />
+                    {claimingPromo ? "Claiming..." : "Claim Free Pet"}
+                  </button>
+                </div>
+              </div>
+              {promoErr && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200">
+                  {promoErr}
+                </div>
+              )}
+            </div>
+          )}
 
         {/* 3 Clean KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
