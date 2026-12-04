@@ -10,6 +10,7 @@ import {
 import FeedbackSection from "@/components/FeedbackSection";
 import NavbarAuth from "@/components/NavbarAuth";
 import NavbarMessages from "@/components/NavbarMessages";
+import NavbarNotifications from "@/components/NavbarNotifications";
 import NavbarSearch from "@/components/NavbarSearch";
 import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
@@ -252,6 +253,7 @@ export default async function HomePage() {
 
           <div className="flex items-center gap-2.5">
             <NavbarSearch />
+            <NavbarNotifications initialSignedIn={Boolean(initialEmail)} />
             <NavbarMessages initialSignedIn={Boolean(initialEmail)} />
             <NavbarAuth
               initialEmail={initialEmail}

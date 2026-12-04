@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CompatibilityWidget from "@/components/CompatibilityWidget";
+import FollowListModal from "@/components/FollowListModal";
 import FriendsChatPanel from "@/components/FriendsChatPanel";
 import GrowthSections, { PET_ACCESSORIES } from "@/components/GrowthSections";
 import ImageCropModal from "@/components/ImageCropModal";
@@ -143,6 +144,9 @@ export default function ProfileClient({
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [followModalMode, setFollowModalMode] = useState<
+    "followers" | "following" | null
+  >(null);
 
   // Editable Profile Details
   const [editingProfile, setEditingProfile] = useState(false);
@@ -517,18 +521,26 @@ export default function ProfileClient({
                     <span className="font-bold text-white">{myPets.length}</span>{" "}
                     <span className="text-slate-400">companions</span>
                   </div>
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => setFollowModalMode("followers")}
+                    className="hover:opacity-80 transition cursor-pointer text-left"
+                  >
                     <span className="font-bold text-white">
                       {followersCount}
                     </span>{" "}
                     <span className="text-slate-400">followers</span>
-                  </div>
-                  <div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFollowModalMode("following")}
+                    className="hover:opacity-80 transition cursor-pointer text-left"
+                  >
                     <span className="font-bold text-white">
                       {followingCount}
                     </span>{" "}
                     <span className="text-slate-400">following</span>
-                  </div>
+                  </button>
                   <div>
                     <span className="font-bold text-white">
                       {activePet?.name ?? activePetId}
@@ -876,6 +888,14 @@ export default function ProfileClient({
 
         {/* Friends, Followers / Following & Live Chat */}
         <FriendsChatPanel
+          onCountsChange={(f1, f2) => {
+            setFollowersCount(f1);
+            setFollowingCount(f2);
+          }}
+        />
+        <FollowListModal
+          mode={followModalMode}
+          onClose={() => setFollowModalMode(null)}
           onCountsChange={(f1, f2) => {
             setFollowersCount(f1);
             setFollowingCount(f2);

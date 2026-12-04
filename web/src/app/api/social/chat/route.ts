@@ -6,14 +6,14 @@ import {
 } from "@/lib/socialStore";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getUserIndex } from "@/lib/userIndexCache";
+import { findUserByHandleFresh } from "@/lib/userIndexCache";
+
+export const dynamic = "force-dynamic";
 
 async function resolveTarget(targetHandle: string) {
   const admin = createSupabaseAdminClient();
   if (!admin) return null;
-  const clean = sanitizeHandle(targetHandle);
-  const index = await getUserIndex(admin);
-  return index.byHandle.get(clean) ?? null;
+  return findUserByHandleFresh(admin, targetHandle);
 }
 
 export async function GET(req: Request) {

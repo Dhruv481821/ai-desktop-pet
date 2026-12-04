@@ -27,6 +27,21 @@ export function invalidateUserCache(): void {
   cachedIndex = null;
 }
 
+export async function findUserByHandleFresh(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  handle: string
+): Promise<User | null> {
+  const clean = sanitizeHandle(handle);
+  let index = await getUserIndex(admin);
+  let found = index.byHandle.get(clean);
+  if (!found && admin) {
+    invalidateUserCache();
+    index = await getUserIndex(admin);
+    found = index.byHandle.get(clean);
+  }
+  return found ?? null;
+}
+
 export function extractUserHandle(u: User): string {
   const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
   const raw =

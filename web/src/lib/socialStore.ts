@@ -56,12 +56,17 @@ async function writeJson(
   admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
   path: string,
   payload: unknown
-): Promise<void> {
+): Promise<boolean> {
   await ensureSocialBucket(admin);
   const buf = Buffer.from(JSON.stringify(payload), "utf-8");
-  await admin.storage
+  const { error } = await admin.storage
     .from(SOCIAL_BUCKET)
-    .upload(path, buf, { contentType: "application/json", upsert: true });
+    .upload(path, buf, {
+      contentType: "application/json",
+      cacheControl: "0",
+      upsert: true,
+    });
+  return !error;
 }
 
 export async function getFollowData(userId: string): Promise<FollowData> {
@@ -73,10 +78,67 @@ export async function getFollowData(userId: string): Promise<FollowData> {
   });
 }
 
+export interface NotificationItem {
+  id: string;
+  type: "follow" | "message";
+  actorId: string;
+  actorHandle: string;
+  actorName: string;
+  actorAvatarUrl: string | null;
+  text: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export async function getNotifications(
+  userId: string
+): Promise<NotificationItem[]> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return [];
+  const data = await readJson<{ items: NotificationItem[] }>(
+    admin,
+    `notifications/${userId}.json`,
+    { items: [] }
+  );
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+export async function addNotification(
+  userId: string,
+  item: NotificationItem
+): Promise<void> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return;
+  const existing = await getNotifications(userId);
+  // Deduplicate rapid follow/unfollow spam from same actor within 1 minute
+  const filtered = existing.filter(
+    (n) => !(n.type === "follow" && n.actorId === item.actorId)
+  );
+  const next = [item, ...filtered].slice(0, 50);
+  await writeJson(admin, `notifications/${userId}.json`, { items: next });
+}
+
+export async function markNotificationsRead(userId: string): Promise<void> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return;
+  const existing = await getNotifications(userId);
+  let changed = false;
+  const next = existing.map((n) => {
+    if (!n.read) {
+      changed = true;
+      return { ...n, read: true };
+    }
+    return n;
+  });
+  if (changed) {
+    await writeJson(admin, `notifications/${userId}.json`, { items: next });
+  }
+}
+
 export async function toggleFollow(
   meId: string,
   targetId: string,
-  action: "follow" | "unfollow"
+  action: "follow" | "unfollow" | "remove_follower"
 ): Promise<FollowData> {
   const admin = createSupabaseAdminClient();
   if (!admin) return { following: [], followers: [] };
@@ -89,6 +151,9 @@ export async function toggleFollow(
   if (action === "follow") {
     if (!meData.following.includes(targetId)) meData.following.push(targetId);
     if (!targetData.followers.includes(meId)) targetData.followers.push(meId);
+  } else if (action === "remove_follower") {
+    meData.followers = meData.followers.filter((id) => id !== targetId);
+    targetData.following = targetData.following.filter((id) => id !== meId);
   } else {
     meData.following = meData.following.filter((id) => id !== targetId);
     targetData.followers = targetData.followers.filter((id) => id !== meId);

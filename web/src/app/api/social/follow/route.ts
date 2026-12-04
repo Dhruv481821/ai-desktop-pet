@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import {
+  addNotification,
   getFollowData,
   sanitizeHandle,
   toggleFollow,
 } from "@/lib/socialStore";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getUserIndex } from "@/lib/userIndexCache";
+import { findUserByHandleFresh, getUserIndex } from "@/lib/userIndexCache";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
@@ -76,14 +79,16 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => ({}))) as {
     targetHandle?: string;
-    action?: "follow" | "unfollow";
+    action?: "follow" | "unfollow" | "remove_follower";
   };
 
   const targetHandle = sanitizeHandle(body.targetHandle ?? "");
-  const action = body.action === "unfollow" ? "unfollow" : "follow";
+  const action =
+    body.action === "unfollow" || body.action === "remove_follower"
+      ? body.action
+      : "follow";
 
-  const userIndex = await getUserIndex(admin);
-  const targetUser = userIndex.byHandle.get(targetHandle);
+  const targetUser = await findUserByHandleFresh(admin, targetHandle);
 
   if (!targetUser) {
     return NextResponse.json(
@@ -100,6 +105,36 @@ export async function POST(req: Request) {
   }
 
   const updated = await toggleFollow(user.id, targetUser.id, action);
+
+  if (action === "follow") {
+    const meMeta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const meHandle = sanitizeHandle(
+      typeof meMeta.username === "string" && meMeta.username.trim()
+        ? meMeta.username
+        : user.email?.split("@")[0] ?? "foxpetuser"
+    );
+    const meName =
+      typeof meMeta.display_name === "string" && meMeta.display_name.trim()
+        ? meMeta.display_name.trim()
+        : `@${meHandle}`;
+    const meAvatar =
+      typeof meMeta.avatar_url === "string" && meMeta.avatar_url
+        ? meMeta.avatar_url
+        : null;
+
+    await addNotification(targetUser.id, {
+      id: `follow-${user.id}-${Date.now()}`,
+      type: "follow",
+      actorId: user.id,
+      actorHandle: meHandle,
+      actorName: meName,
+      actorAvatarUrl: meAvatar,
+      text: "started following you",
+      createdAt: new Date().toISOString(),
+      read: false,
+    });
+  }
+
   const isFollowing = updated.following.includes(targetUser.id);
   const isMutual = isFollowing && updated.followers.includes(targetUser.id);
 

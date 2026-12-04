@@ -37,6 +37,7 @@ type ChatMessage = {
   senderHandle: string;
   text: string;
   createdAt: string;
+  status?: "sending" | "sent" | "failed";
 };
 
 export default function MessagesClient({
@@ -76,6 +77,7 @@ export default function MessagesClient({
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingChat, setLoadingChat] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -127,7 +129,15 @@ export default function MessagesClient({
         };
         if (!active) return;
         if (Array.isArray(data.messages)) {
-          setMessages(data.messages);
+          setMessages((prev) => {
+            const pending = prev.filter(
+              (m) => m.status === "sending" || m.status === "failed"
+            );
+            return [
+              ...data.messages!.map((m) => ({ ...m, status: "sent" as const })),
+              ...pending,
+            ];
+          });
         }
         if (data.peer) {
           setActivePeer((curr) =>
@@ -200,13 +210,16 @@ export default function MessagesClient({
     if (!text) return;
 
     // 0ms Optimistic UI update
+    const tempId = `opt-${Date.now()}`;
     const optimisticMsg: ChatMessage = {
-      id: `opt-${Date.now()}`,
+      id: tempId,
       senderId: myUserId,
       senderHandle: myHandle,
       text,
       createdAt: new Date().toISOString(),
+      status: "sending",
     };
+    setSendError(null);
     setDraft("");
     setMessages((prev) => [...prev, optimisticMsg]);
     setThreads((prev) => {
@@ -225,20 +238,43 @@ export default function MessagesClient({
       return [updated, ...prev.filter((t) => t.handle !== activePeer.handle)];
     });
 
+    await deliverMessage(tempId, activePeer.handle, text);
+  };
+
+  const deliverMessage = async (
+    tempId: string,
+    targetHandle: string,
+    text: string
+  ) => {
     try {
       const res = await fetch("/api/social/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetHandle: activePeer.handle, text }),
+        body: JSON.stringify({ targetHandle, text }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { messages?: ChatMessage[] };
-        if (Array.isArray(data.messages)) {
-          setMessages(data.messages);
-        }
+      const data = (await res.json().catch(() => ({}))) as {
+        messages?: ChatMessage[];
+        error?: string;
+      };
+      if (res.ok && Array.isArray(data.messages)) {
+        setMessages((prev) => {
+          const failedMsgs = prev.filter((m) => m.status === "failed" && m.id !== tempId);
+          return [
+            ...data.messages!.map((m) => ({ ...m, status: "sent" as const })),
+            ...failedMsgs,
+          ];
+        });
+      } else {
+        setSendError(data.error || "Message failed to deliver.");
+        setMessages((prev) =>
+          prev.map((m) => (m.id === tempId ? { ...m, status: "failed" } : m))
+        );
       }
     } catch {
-      // keep optimistic message; next poll reconciles
+      setSendError("Network error while sending message.");
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, status: "failed" } : m))
+      );
     }
   };
 
@@ -525,13 +561,39 @@ export default function MessagesClient({
                           }`}
                         >
                           <p>{m.text}</p>
-                          <p
-                            className={`text-[10px] mt-1 ${
-                              isMine ? "text-indigo-200/80" : "text-slate-400"
+                          <div
+                            className={`text-[10px] mt-1 flex items-center gap-1.5 ${
+                              isMine ? "text-indigo-200/80 justify-end" : "text-slate-400"
                             }`}
                           >
-                            {formatTime(m.createdAt)}
-                          </p>
+                            <span>{formatTime(m.createdAt)}</span>
+                            {isMine && m.status === "sending" && (
+                              <span>· Sending...</span>
+                            )}
+                            {isMine && m.status === "failed" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMessages((prev) =>
+                                    prev.map((x) =>
+                                      x.id === m.id ? { ...x, status: "sending" } : x
+                                    )
+                                  );
+                                  void deliverMessage(
+                                    m.id,
+                                    activePeer.handle,
+                                    m.text
+                                  );
+                                }}
+                                className="text-rose-300 underline font-semibold cursor-pointer"
+                              >
+                                · Failed · Retry
+                              </button>
+                            )}
+                            {isMine && (!m.status || m.status === "sent") && (
+                              <span>· ✓</span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -539,6 +601,19 @@ export default function MessagesClient({
                 )}
                 <div ref={bottomRef} />
               </div>
+
+              {sendError && (
+                <div className="px-4 py-1.5 bg-rose-500/15 border-t border-rose-500/30 text-[11px] text-rose-300 flex items-center justify-between">
+                  <span>{sendError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSendError(null)}
+                    className="text-rose-200 underline cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
               <form
                 onSubmit={handleSend}
