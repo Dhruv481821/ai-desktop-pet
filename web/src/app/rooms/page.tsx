@@ -44,6 +44,12 @@ export default async function RoomsPage({
 
   return (
     <RoomsClient
+      initialEmail={user?.email ?? null}
+      initialAvatarUrl={
+        typeof user?.user_metadata?.avatar_url === "string"
+          ? user.user_metadata.avatar_url
+          : null
+      }
       myUserId={myUserId}
       myHandle={myHandle}
       myPetName={pet.name}

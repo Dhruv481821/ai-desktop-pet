@@ -68,6 +68,12 @@ export default async function FocusPage() {
   return (
     <FocusClient
       isSignedIn={Boolean(user)}
+      initialEmail={user?.email ?? null}
+      initialAvatarUrl={
+        typeof user?.user_metadata?.avatar_url === "string"
+          ? user.user_metadata.avatar_url
+          : null
+      }
       initialActivePetId={pet.id}
       initialUnlockedIds={[...unlockedSet]}
       petName={pet.name}

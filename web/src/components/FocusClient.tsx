@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { showLocalPushNotification } from "@/components/PwaManager";
+import DesktopNavbar from "@/components/DesktopNavbar";
 import MobileAppNav from "@/components/MobileAppNav";
 import { getPetCoinPrice, type UserEconomy } from "@/lib/economyStore";
 import { FALLBACK_PET_CATALOG, type PetRarity } from "@/lib/pets";
@@ -27,6 +28,8 @@ type SoundMode = "off" | "rain" | "lofi" | "brown";
 
 export default function FocusClient({
   isSignedIn,
+  initialEmail = null,
+  initialAvatarUrl = null,
   initialActivePetId = "fox",
   initialUnlockedIds = ["fox", "cat", "bot"],
   petName: initialPetName,
@@ -37,6 +40,8 @@ export default function FocusClient({
   initialStreak,
 }: {
   isSignedIn: boolean;
+  initialEmail?: string | null;
+  initialAvatarUrl?: string | null;
   initialActivePetId?: string;
   initialUnlockedIds?: string[];
   petName: string;
@@ -266,17 +271,31 @@ export default function FocusClient({
           : "ring-2 ring-orange-400/40 shadow-[0_0_25px_rgba(249,115,22,0.25)]";
 
   return (
-    <div className="min-h-screen bg-[#070b16] text-slate-100 px-4 py-6 pb-24 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.16),_transparent_55%)]">
-      <div className="max-w-xl mx-auto space-y-5">
-        {/* Top Bar */}
+    <div className="min-h-screen bg-[#070b16] text-slate-100 pb-24 md:pb-12 bg-[radial-gradient(ellipse_at_top,_rgba(249,115,22,0.16),_transparent_55%)]">
+      <DesktopNavbar
+        initialEmail={initialEmail}
+        initialAvatarUrl={initialAvatarUrl}
+        activeRoute="focus"
+      />
+
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 space-y-5">
+        {/* Top Bar (App Home hidden on desktop) */}
         <div className="flex items-center justify-between">
           <Link
             href="/app"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 transition"
+            className="md:hidden inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             App Home
           </Link>
+          <div className="hidden md:block">
+            <h1 className="text-xl font-extrabold text-white">
+              Focus Companion Timer
+            </h1>
+            <p className="text-xs text-slate-400">
+              1 min = 1 FoxCoin 🪙 · Level up your companion &amp; unlock pets
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"

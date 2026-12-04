@@ -272,6 +272,12 @@ export default async function HomePage({
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <a
+              href="/feed?compose=1"
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/40 text-orange-300 text-xs font-bold transition shrink-0"
+            >
+              + Post
+            </a>
             <NavbarSearch />
             <NavbarNotifications initialSignedIn={Boolean(initialEmail)} />
             <NavbarMessages initialSignedIn={Boolean(initialEmail)} />
