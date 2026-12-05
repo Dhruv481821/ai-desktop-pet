@@ -676,7 +676,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#dc2626",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/harry-potter.png",
     sort_order: 201,
   },
   {
@@ -688,7 +688,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#f59e0b",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/hermione-granger.png",
     sort_order: 202,
   },
   {
@@ -700,7 +700,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#ea580c",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/ron-weasley.png",
     sort_order: 203,
   },
   {
@@ -712,7 +712,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#38bdf8",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/dobby-elf.png",
     sort_order: 204,
   },
   {
@@ -724,7 +724,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#818cf8",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/albus-dumbledore.png",
     sort_order: 205,
   },
   {
@@ -736,7 +736,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 599,
     is_free: false,
     accent_color: "#10b981",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/severus-snape.png",
     sort_order: 206,
   },
 ];
