@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FoxPet AI</string>
+    <string name="title_activity_main">FoxPet AI</string>
+    <string name="package_name">app.vercel.foxdesk_ai</string>
+    <string name="custom_url_scheme">app.vercel.foxdesk_ai</string>
+</resources>

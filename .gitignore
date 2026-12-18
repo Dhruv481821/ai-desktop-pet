@@ -17,6 +17,9 @@ data/
 # Build & packaging outputs
 build/
 dist/
+web/android/.gradle/
+web/android/app/build/
+web/android/capacitor-cordova-android-plugins/build/
 
 # OS & Editor artifacts
 .DS_Store

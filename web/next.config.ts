@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
           "https://j8galkjhvw9fvvfg.public.blob.vercel-storage.com/AIDesktopPet-Windows.zip",
         permanent: false,
       },
+      {
+        source: "/download/FoxPetAI.apk",
+        destination:
+          "https://j8galkjhvw9fvvfg.public.blob.vercel-storage.com/FoxPetAI.apk",
+        permanent: false,
+      },
     ];
   },
   async headers() {
