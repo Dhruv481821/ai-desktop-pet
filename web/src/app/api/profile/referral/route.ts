@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     const { error: unlockErr } = await admin
       .from("user_unlocked_pets")
       .upsert(
-        { user_id: user.id, pet_id: validNormal.id, source: "referral" },
+        { user_id: user.id, pet_id: validNormal.id, unlock_source: "referral" },
         { onConflict: "user_id,pet_id" }
       );
 

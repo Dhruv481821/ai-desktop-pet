@@ -113,7 +113,7 @@ export async function POST(req: Request) {
         {
           user_id: user.id,
           pet_id: pet.id,
-          unlocked_via: "foxcoins",
+          unlock_source: "foxcoins",
         },
         { onConflict: "user_id,pet_id" }
       );

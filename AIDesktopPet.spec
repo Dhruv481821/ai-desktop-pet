@@ -10,7 +10,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['PyQt6.QtWebEngineCore', 'PyQt6.QtWebEngineWidgets', 'PyQt6.QtQml', 'PyQt6.QtQuick', 'PyQt6.QtMultimedia', 'PyQt6.QtPdf', 'PyQt6.QtOpenGL', 'PyQt6.QtOpenGLWidgets', 'PIL._avif', 'tkinter', 'unittest', 'pydoc'],
     noarchive=False,
     optimize=0,
 )

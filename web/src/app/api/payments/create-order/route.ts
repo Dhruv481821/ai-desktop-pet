@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { FALLBACK_PET_CATALOG } from "@/lib/pets";
 import {
   createRazorpayOrder,
   isRazorpayConfigured,
@@ -80,13 +81,27 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: pet, error: petError } = await admin
+    const { data: dbPet } = await admin
       .from("pet_catalog")
       .select("id, name, price_inr, is_free, is_active")
       .eq("id", body.petId)
       .maybeSingle();
 
-    if (petError || !pet || !pet.is_active) {
+    const fallbackPet = FALLBACK_PET_CATALOG.find((p) => p.id === body.petId);
+    const pet =
+      dbPet && dbPet.is_active
+        ? dbPet
+        : fallbackPet
+          ? {
+              id: fallbackPet.id,
+              name: fallbackPet.name,
+              price_inr: fallbackPet.price_inr,
+              is_free: fallbackPet.is_free,
+              is_active: true,
+            }
+          : null;
+
+    if (!pet) {
       return NextResponse.json({ error: "Pet not found." }, { status: 404 });
     }
     if (pet.is_free || pet.price_inr <= 0) {
