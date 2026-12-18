@@ -12,11 +12,13 @@ export default function PetPowerControl() {
   const [running, setRunning] = useState(false);
   const [character, setCharacter] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
 
   const checkStatus = useCallback(async () => {
     const st = await getDesktopPetStatus();
     setRunning(Boolean(st.running));
     setCharacter(st.character ?? null);
+    if (st.running) setHint(null);
   }, []);
 
   useEffect(() => {
@@ -29,11 +31,17 @@ export default function PetPowerControl() {
 
   async function handleTurnOn() {
     setBusy(true);
+    setHint(null);
     launchDesktopPet();
-    setTimeout(() => {
-      void checkStatus();
+    setTimeout(async () => {
+      const st = await getDesktopPetStatus();
+      setRunning(Boolean(st.running));
+      setCharacter(st.character ?? null);
+      if (!st.running) {
+        setHint("Run AIDesktopPet.exe once on Windows to link it, or download below.");
+      }
       setBusy(false);
-    }, 2200);
+    }, 2400);
   }
 
   async function handleTurnOff() {
@@ -63,14 +71,24 @@ export default function PetPowerControl() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleTurnOn}
-      disabled={busy}
-      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
-    >
-      <Play className="w-3.5 h-3.5 fill-current" />
-      {busy ? "Launching..." : "Launch Desktop Pet"}
-    </button>
+    <div className="inline-flex flex-col items-start gap-1.5">
+      <button
+        type="button"
+        onClick={handleTurnOn}
+        disabled={busy}
+        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+      >
+        <Play className="w-3.5 h-3.5 fill-current" />
+        {busy ? "Launching..." : "Launch Desktop Pet"}
+      </button>
+      {hint && (
+        <a
+          href="/download/AIDesktopPet-Windows.zip"
+          className="text-[11px] text-amber-300 hover:underline"
+        >
+          {hint}
+        </a>
+      )}
+    </div>
   );
 }

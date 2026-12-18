@@ -1,0 +1,13 @@
+{
+  "appId": "app.vercel.foxdesk_ai",
+  "appName": "FoxPet AI",
+  "webDir": "public",
+  "server": {
+    "url": "https://foxdesk-ai.vercel.app/app",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#090d1a"
+  }
+}

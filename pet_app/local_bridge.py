@@ -50,6 +50,7 @@ class LocalCloudBridge:
                 self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Access-Control-Allow-Private-Network", "true")
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 if body is not None:

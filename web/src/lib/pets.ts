@@ -604,7 +604,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 399,
     is_free: false,
     accent_color: "#f43f5e",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/celestial-dragon.png",
     sort_order: 101,
   },
   {
@@ -616,7 +616,7 @@ export const FALLBACK_PET_CATALOG: PetCatalogItem[] = [
     price_usd_cents: 399,
     is_free: false,
     accent_color: "#e879f9",
-    preview_image_url: null,
+    preview_image_url: "/assets/pets/astral-kitsune.png",
     sort_order: 102,
   },
   {
