@@ -37,6 +37,7 @@ interface PetStoreClientProps {
   initialActivePetId?: string;
   initialPromoClaimed?: boolean;
   initialPromoRemaining?: number;
+  autoSyncOnMount?: boolean;
 }
 
 type RarityFilter = "collection" | "normal" | "rare" | "super_rare" | "special";
@@ -75,6 +76,7 @@ export default function PetStoreClient({
   initialActivePetId = "fox",
   initialPromoClaimed = false,
   initialPromoRemaining = 100,
+  autoSyncOnMount = false,
 }: PetStoreClientProps) {
   const [filter, setFilter] = useState<RarityFilter>("collection");
   const [userEmail, setUserEmail] = useState<string | null>(initialUserEmail);
@@ -255,8 +257,8 @@ export default function PetStoreClient({
       }
     }
 
-    // SSR already hydrated initialEmail/unlockedIds; only re-fetch on auth state change
-    void syncSession(false);
+    // SSR already hydrated initialEmail/unlockedIds; static routes pass autoSyncOnMount=true
+    void syncSession(autoSyncOnMount);
 
     const {
       data: { subscription },
@@ -270,7 +272,7 @@ export default function PetStoreClient({
       active = false;
       subscription.unsubscribe();
     };
-  }, [refreshMyPets]);
+  }, [autoSyncOnMount, refreshMyPets]);
 
   const collectionCount = useMemo(
     () =>

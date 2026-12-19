@@ -243,6 +243,7 @@ export default function AppDashboardClient({
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href="/focus"
+                  prefetch={true}
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5"
                 >
                   <Play className="w-3.5 h-3.5" />
@@ -250,6 +251,7 @@ export default function AppDashboardClient({
                 </Link>
                 <Link
                   href="/store"
+                  prefetch={true}
                   className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white inline-flex items-center gap-1.5"
                 >
                   <Store className="w-3.5 h-3.5 text-orange-400" />
@@ -268,6 +270,7 @@ export default function AppDashboardClient({
             </h2>
             <Link
               href="/store"
+              prefetch={true}
               className="text-xs font-semibold text-orange-300"
             >
               Browse All →
