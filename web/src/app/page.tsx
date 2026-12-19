@@ -299,6 +299,19 @@ export default async function HomePage({
                 <PetPowerControl />
               </div>
 
+              <p className="mt-4 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-orange-400/30 bg-orange-500/10 px-3 py-2 text-xs text-orange-200">
+                <span className="font-semibold">3 starter pets are free.</span>
+                {initialPromoRemaining > 0 ? (
+                  <span>
+                    Launch offer: only {initialPromoRemaining} of 100 free Normal
+                    pets left.{" "}
+                  </span>
+                ) : null}
+                <a href="#store" className="font-semibold underline underline-offset-2 hover:text-white">
+                  See all pets in the Pet Store
+                </a>
+              </p>
+
               <p className="mt-3 text-xs text-slate-400">
                 First launch tip: if Windows SmartScreen appears, click{" "}
                 <span className="text-slate-200 font-medium">
