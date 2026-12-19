@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Download,
@@ -16,54 +17,19 @@ import NavbarNotifications from "@/components/NavbarNotifications";
 import NavbarSearch from "@/components/NavbarSearch";
 import PetPowerControl from "@/components/PetPowerControl";
 import PetStoreClient from "@/components/PetStoreClient";
+import { loadPetCatalogCached } from "@/lib/catalogCache";
 import {
   FALLBACK_PET_CATALOG,
   FREE_STARTER_IDS,
-  type PetCatalogItem,
 } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  hasSupabaseAuthCookie,
+} from "@/lib/supabase/server";
 import { isAuthorizedAdmin } from "@/lib/adminAuth";
 
-let cachedCatalog: { data: PetCatalogItem[]; expiresAt: number } | null = null;
 let cachedPromoCount: { count: number; expiresAt: number } | null = null;
-
-async function loadPetCatalog(): Promise<PetCatalogItem[]> {
-  if (cachedCatalog && Date.now() < cachedCatalog.expiresAt) {
-    return cachedCatalog.data;
-  }
-  try {
-    const supabase = await createSupabaseServerClient();
-    if (!supabase) return FALLBACK_PET_CATALOG;
-
-    const { data, error } = await supabase
-      .from("pet_catalog")
-      .select(
-        "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sprite_pack_url, sort_order"
-      )
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (error || !data || data.length === 0) {
-      return FALLBACK_PET_CATALOG;
-    }
-    const fallbackImgMap = new Map(
-      FALLBACK_PET_CATALOG.map((p) => [p.id, p.preview_image_url])
-    );
-    const dbPets = (data as PetCatalogItem[]).map((item) => ({
-      ...item,
-      preview_image_url:
-        fallbackImgMap.get(item.id) || item.preview_image_url || null,
-    }));
-    const dbIds = new Set(dbPets.map((p) => p.id));
-    const extraLocal = FALLBACK_PET_CATALOG.filter((p) => !dbIds.has(p.id));
-    const merged = [...dbPets, ...extraLocal];
-    cachedCatalog = { data: merged, expiresAt: Date.now() + 60_000 };
-    return merged;
-  } catch {
-    return FALLBACK_PET_CATALOG;
-  }
-}
 
 async function getPromoClaimCount(
   admin: ReturnType<typeof createSupabaseAdminClient>
@@ -95,10 +61,11 @@ export default async function HomePage({
     redirect("/app");
   }
 
-  const supabase = await createSupabaseServerClient();
+  const hasAuthCookie = await hasSupabaseAuthCookie();
+  const supabase = hasAuthCookie ? await createSupabaseServerClient() : null;
   const admin = createSupabaseAdminClient();
   const [pets, authUser] = await Promise.all([
-    loadPetCatalog(),
+    loadPetCatalogCached(),
     supabase
       ? supabase.auth.getUser().then((r) => r.data.user ?? null).catch(() => null)
       : Promise.resolve(null),
@@ -245,24 +212,24 @@ export default async function HomePage({
             >
               Pet Store
             </a>
-            <a
+            <Link
               href="/focus"
               className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
             >
               Focus
-            </a>
-            <a
+            </Link>
+            <Link
               href="/rooms"
               className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
             >
               Rooms
-            </a>
-            <a
+            </Link>
+            <Link
               href="/feed"
               className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
             >
               Feed
-            </a>
+            </Link>
             <a
               href="#feedback"
               className="px-3 py-1.5 rounded-full hover:bg-white/10 hover:text-white transition"
@@ -272,12 +239,12 @@ export default async function HomePage({
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <a
+            <Link
               href="/feed?compose=1"
               className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/40 text-orange-300 text-xs font-bold transition shrink-0"
             >
               + Post
-            </a>
+            </Link>
             <NavbarSearch />
             <NavbarNotifications initialSignedIn={Boolean(initialEmail)} />
             <NavbarMessages initialSignedIn={Boolean(initialEmail)} />
@@ -484,21 +451,21 @@ export default async function HomePage({
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <span>© 2026 FoxPet AI (foxpetai). All rights reserved.</span>
           <div className="flex flex-wrap items-center gap-5">
-            <a href="/privacy" className="hover:text-white transition">
+            <Link href="/privacy" className="hover:text-white transition">
               Privacy Policy
-            </a>
-            <a href="/terms" className="hover:text-white transition">
+            </Link>
+            <Link href="/terms" className="hover:text-white transition">
               Terms &amp; Conditions
-            </a>
+            </Link>
             <a href="#feedback" className="hover:text-white transition">
               Feedback
             </a>
-            <a href="/auth" className="hover:text-white transition">
+            <Link href="/auth" className="hover:text-white transition">
               Sign In
-            </a>
-            <a href="/profile" className="hover:text-white transition">
+            </Link>
+            <Link href="/profile" className="hover:text-white transition">
               Profile
-            </a>
+            </Link>
           </div>
         </div>
       </footer>

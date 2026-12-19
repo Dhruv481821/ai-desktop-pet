@@ -73,14 +73,22 @@ export default function NavbarNotifications({
       }
     };
 
-    void poll();
+    const initialTimer = setTimeout(() => {
+      if (!document.hidden) void poll();
+    }, 1400);
     const timer = setInterval(() => {
-      void poll();
-    }, 6000);
+      if (!document.hidden) void poll();
+    }, 25000);
+    const onVisibility = () => {
+      if (!document.hidden) void poll();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       active = false;
+      clearTimeout(initialTimer);
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [initialSignedIn]);
 

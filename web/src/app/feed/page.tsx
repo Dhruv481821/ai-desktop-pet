@@ -3,12 +3,16 @@ import FeedClient from "@/components/FeedClient";
 import { getEconomy } from "@/lib/economyStore";
 import { FALLBACK_PET_CATALOG } from "@/lib/pets";
 import { getFollowData, sanitizeHandle } from "@/lib/socialStore";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  hasSupabaseAuthCookie,
+} from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function FeedPage() {
-  const supabase = await createSupabaseServerClient();
+  const hasAuthCookie = await hasSupabaseAuthCookie();
+  const supabase = hasAuthCookie ? await createSupabaseServerClient() : null;
   const [user, rawMoments] = await Promise.all([
     supabase
       ? supabase.auth

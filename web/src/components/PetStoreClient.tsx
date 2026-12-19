@@ -194,8 +194,12 @@ export default function PetStoreClient({
   }, []);
 
   useEffect(() => {
-    void checkPromoStatus();
-  }, [checkPromoStatus, userEmail]);
+    if (!userEmail || promoClaimed) return;
+    const t = setTimeout(() => {
+      void checkPromoStatus();
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [checkPromoStatus, promoClaimed, userEmail]);
 
   useEffect(() => {
     void getDesktopPetStatus().then((st) => {
@@ -208,11 +212,6 @@ export default function PetStoreClient({
   useEffect(() => {
     if (!selectedPet) return;
     setPreviewMood("idle");
-    void getDesktopPetStatus().then((st) => {
-      if (st.running && st.size) {
-        setPetSize(st.size);
-      }
-    });
   }, [selectedPet]);
 
   const supabaseConfigured = isSupabaseConfigured();
@@ -236,16 +235,19 @@ export default function PetStoreClient({
 
     let active = true;
 
-    async function syncSession() {
+    async function syncSession(fetchPets: boolean) {
       if (!supabase) return;
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!active) return;
 
+      const user = session?.user ?? null;
       if (user) {
         setUserEmail(user.email ?? "Signed-in User");
-        await refreshMyPets();
+        if (fetchPets) {
+          await refreshMyPets();
+        }
       } else {
         setUserEmail(null);
         setHasVip(false);
@@ -253,12 +255,15 @@ export default function PetStoreClient({
       }
     }
 
-    syncSession();
+    // SSR already hydrated initialEmail/unlockedIds; only re-fetch on auth state change
+    void syncSession(false);
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      syncSession();
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") {
+        void syncSession(event === "SIGNED_IN");
+      }
     });
 
     return () => {
@@ -674,7 +679,7 @@ export default function PetStoreClient({
 
       {/* Pet Cards Grid (2 per row on mobile, up to 6 per row on desktop) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-        {filteredPets.map((pet) => {
+        {filteredPets.map((pet, idx) => {
           const meta = RARITY_META[pet.rarity];
           const isUnlocked = unlockedIds.has(pet.id) || pet.is_free || hasVip;
           const isActive = activePetId === pet.id;
@@ -721,7 +726,7 @@ export default function PetStoreClient({
                       alt={pet.name}
                       width={96}
                       height={96}
-                      loading="eager"
+                      loading={idx < 6 ? "eager" : "lazy"}
                       decoding="async"
                       className="h-24 w-24 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.6)]"
                     />

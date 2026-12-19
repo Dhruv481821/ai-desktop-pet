@@ -1,15 +1,18 @@
 import { redirect } from "next/navigation";
 import ProfileClient from "@/components/ProfileClient";
 import { isAuthorizedAdmin } from "@/lib/adminAuth";
-import {
-  FALLBACK_PET_CATALOG,
-  FREE_STARTER_IDS,
-  type PetCatalogItem,
-} from "@/lib/pets";
+import { loadPetCatalogCached } from "@/lib/catalogCache";
+import { FREE_STARTER_IDS } from "@/lib/pets";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  hasSupabaseAuthCookie,
+} from "@/lib/supabase/server";
 
 export default async function ProfilePage() {
+  if (!(await hasSupabaseAuthCookie())) {
+    redirect("/auth");
+  }
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     redirect("/auth");
@@ -24,20 +27,14 @@ export default async function ProfilePage() {
 
   const admin = createSupabaseAdminClient();
   const [
-    { data: catalogRows },
+    enrichedPets,
     { data: unlockedRows },
     { data: subRow },
     isAdmin,
     promoCountRes,
     promoClaimRes,
   ] = await Promise.all([
-    supabase
-      .from("pet_catalog")
-      .select(
-        "id, name, tagline, rarity, price_inr, price_usd_cents, is_free, accent_color, preview_image_url, sort_order"
-      )
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true }),
+    loadPetCatalogCached(),
     supabase
       .from("user_unlocked_pets")
       .select("pet_id")
@@ -77,16 +74,6 @@ export default async function ProfilePage() {
   const meta = user.user_metadata ?? {};
   const initialActivePetId =
     typeof meta.active_pet_id === "string" ? meta.active_pet_id : "fox";
-
-  const fallbackImgMap = new Map(
-    FALLBACK_PET_CATALOG.map((p) => [p.id, p.preview_image_url])
-  );
-  const enrichedPets = (
-    (catalogRows as PetCatalogItem[] | null) ?? FALLBACK_PET_CATALOG
-  ).map((p) => ({
-    ...p,
-    preview_image_url: p.preview_image_url ?? fallbackImgMap.get(p.id) ?? null,
-  }));
 
   return (
     <ProfileClient
