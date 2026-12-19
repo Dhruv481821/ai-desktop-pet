@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Check,
   Coins,
+  Download,
   Flame,
   MessageCircle,
   Play,
@@ -14,6 +15,7 @@ import {
   Trophy,
   User,
   Users,
+  X,
 } from "lucide-react";
 import MobileAppNav from "@/components/MobileAppNav";
 import NavbarMessages from "@/components/NavbarMessages";
@@ -50,12 +52,47 @@ export default function AppDashboardClient({
   const [activePetId, setActivePetId] = useState(initialActivePetId);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [apkUpdate, setApkUpdate] = useState<{
+    version: string;
+    downloadUrl: string;
+    notes: string;
+  } | null>(null);
 
   useEffect(() => {
     fetch("/api/profile/streak")
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d.leaderboard)) setLeaderboard(d.leaderboard);
+      })
+      .catch(() => null);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const paramVer = params.get("apk");
+    if (paramVer) {
+      localStorage.setItem("foxpet_apk_ver", paramVer);
+    }
+    const installedVer = paramVer || localStorage.getItem("foxpet_apk_ver") || "";
+    const isAndroidApk =
+      Boolean((window as unknown as { Capacitor?: unknown }).Capacitor) ||
+      /; wv\)/i.test(navigator.userAgent) ||
+      Boolean(installedVer);
+    if (!isAndroidApk) return;
+
+    fetch("/api/app-version", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { version?: string; downloadUrl?: string; notes?: string } | null) => {
+        if (!data?.version || !data.downloadUrl) return;
+        const current = installedVer || "1.0";
+        if (current !== data.version) {
+          setApkUpdate({
+            version: data.version,
+            downloadUrl: data.downloadUrl,
+            notes: data.notes || "Performance & security update available.",
+          });
+        }
       })
       .catch(() => null);
   }, []);
@@ -125,6 +162,36 @@ export default function AppDashboardClient({
       </header>
 
       <main className="max-w-2xl mx-auto px-4 pt-5 space-y-5">
+        {apkUpdate && (
+          <div className="rounded-2xl bg-gradient-to-r from-indigo-500/20 via-orange-500/15 to-amber-500/15 border border-orange-400/40 p-4 flex items-center justify-between gap-3 shadow-lg">
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-orange-300">
+                App Update Available (v{apkUpdate.version})
+              </p>
+              <p className="text-[11px] text-slate-300 mt-0.5 truncate">
+                {apkUpdate.notes}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href={apkUpdate.downloadUrl}
+                className="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Update
+              </a>
+              <button
+                type="button"
+                aria-label="Dismiss update"
+                onClick={() => setApkUpdate(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {!isSignedIn && (
           <div className="rounded-2xl bg-orange-500/15 border border-orange-400/35 p-4 flex items-center justify-between gap-3">
             <div className="text-xs text-orange-100">

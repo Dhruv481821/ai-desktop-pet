@@ -3,7 +3,7 @@
   "appName": "FoxPet AI",
   "webDir": "public",
   "server": {
-    "url": "https://foxdesk-ai.vercel.app/app",
+    "url": "https://foxdesk-ai.vercel.app/app?apk=1.1",
     "cleartext": false,
     "allowNavigation": [
       "foxdesk-ai.vercel.app",
