@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/rateLimit";
 import { verifyRazorpaySignature, VIP_PLANS } from "@/lib/razorpay";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -25,6 +26,14 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const rl = checkRateLimit(`pay-verify:${user.id}`, 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many verification attempts. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
   }
 
   const body = (await request.json().catch(() => ({}))) as VerifyPaymentBody;
@@ -70,14 +79,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, alreadyProcessed: true });
   }
 
-  await admin
+  const { data: updatedOrder } = await admin
     .from("payment_orders")
     .update({
       status: "paid",
       razorpay_payment_id: paymentId,
       paid_at: new Date().toISOString(),
     })
-    .eq("id", orderRow.id);
+    .eq("id", orderRow.id)
+    .neq("status", "paid")
+    .select("id")
+    .maybeSingle();
+
+  if (!updatedOrder) {
+    return NextResponse.json({ ok: true, alreadyProcessed: true });
+  }
 
   if (orderRow.item_type === "pet" && orderRow.pet_id) {
     await admin.from("user_unlocked_pets").upsert(

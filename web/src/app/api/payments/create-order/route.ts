@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { FALLBACK_PET_CATALOG } from "@/lib/pets";
+import { checkRateLimit } from "@/lib/rateLimit";
 import {
   createRazorpayOrder,
   isRazorpayConfigured,
@@ -50,6 +51,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Please sign in before purchasing." },
       { status: 401 }
+    );
+  }
+
+  const rl = checkRateLimit(`pay-order:${user.id}`, 10, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many order attempts. Please wait a minute." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
     );
   }
 

@@ -4,10 +4,25 @@
   "webDir": "public",
   "server": {
     "url": "https://foxdesk-ai.vercel.app/app",
-    "cleartext": false
+    "cleartext": false,
+    "allowNavigation": [
+      "foxdesk-ai.vercel.app",
+      "*.razorpay.com",
+      "*.supabase.co",
+      "accounts.google.com"
+    ]
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#090d1a"
+    "backgroundColor": "#090d1a",
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 250,
+      "backgroundColor": "#090d1a",
+      "showSpinner": false
+    }
   }
 }

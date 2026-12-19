@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const VALID_CATEGORIES = new Set([
@@ -9,6 +10,15 @@ const VALID_CATEGORIES = new Set([
 ]);
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`fb-post:${ip}`, 5, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many feedback submissions. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
+
   const body = (await request.json().catch(() => ({}))) as {
     name?: string;
     email?: string;
