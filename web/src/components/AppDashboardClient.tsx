@@ -249,7 +249,7 @@ export default function AppDashboardClient({
                   Start Focus Timer
                 </Link>
                 <Link
-                  href="/#store"
+                  href="/store"
                   className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white inline-flex items-center gap-1.5"
                 >
                   <Store className="w-3.5 h-3.5 text-orange-400" />
@@ -267,7 +267,7 @@ export default function AppDashboardClient({
               Quick Switch Pet ({unlockedPets.length})
             </h2>
             <Link
-              href="/#store"
+              href="/store"
               className="text-xs font-semibold text-orange-300"
             >
               Browse All →

@@ -618,7 +618,7 @@ export default function FocusClient({
               Daily Quests (Earn FoxCoins 🪙)
             </h2>
             <Link
-              href="/#pet-store"
+              href="/store"
               className="text-xs font-semibold text-orange-300 hover:underline"
             >
               Spend Coins →
