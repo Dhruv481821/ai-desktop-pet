@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import BootPreloader from "@/components/BootPreloader";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import PwaManager from "@/components/PwaManager";
@@ -96,6 +97,7 @@ export default function RootLayout({
         {children}
         <CookieConsentBanner />
         <PwaManager />
+        <Analytics />
       </body>
     </html>
   );
