@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import BootPreloader from "@/components/BootPreloader";
 import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
@@ -84,6 +85,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-full bg-[#090d1a] text-slate-100 flex flex-col selection:bg-orange-500/30">
+        <BootPreloader />
         {children}
         <PwaManager />
       </body>
