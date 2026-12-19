@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { sendPaymentReceiptEmail } from "@/lib/email";
+import { FALLBACK_PET_CATALOG } from "@/lib/pets";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { verifyRazorpaySignature, VIP_PLANS } from "@/lib/razorpay";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
 
   const { data: orderRow, error: orderErr } = await admin
     .from("payment_orders")
-    .select("id, user_id, item_type, pet_id, status")
+    .select("id, user_id, item_type, pet_id, amount_inr, status")
     .eq("razorpay_order_id", orderId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -127,6 +129,22 @@ export async function POST(request: Request) {
       },
       { onConflict: "user_id" }
     );
+  }
+
+  if (user.email) {
+    const itemName =
+      orderRow.item_type === "pet" && orderRow.pet_id
+        ? FALLBACK_PET_CATALOG.find((p) => p.id === orderRow.pet_id)?.name ??
+          orderRow.pet_id
+        : VIP_PLANS[orderRow.item_type as keyof typeof VIP_PLANS]?.name ??
+          "VIP Pass";
+    void sendPaymentReceiptEmail({
+      to: user.email,
+      itemName,
+      paymentId,
+      amountInr:
+        typeof orderRow.amount_inr === "number" ? orderRow.amount_inr : null,
+    });
   }
 
   return NextResponse.json({

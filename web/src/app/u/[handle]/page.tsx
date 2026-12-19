@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CompatibilityWidget from "@/components/CompatibilityWidget";
@@ -38,6 +39,32 @@ const BANNER_CLASSES: Record<string, string> = {
   emerald: "from-emerald-500/35 via-teal-500/20 to-cyan-500/30",
   rose: "from-pink-500/35 via-rose-500/20 to-purple-600/35",
 };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}): Promise<Metadata> {
+  const { handle } = await params;
+  const cleanHandle = decodeURIComponent(handle).replace(/^@+/, "");
+  const title = `@${cleanHandle} on FoxPet AI`;
+  const description = `Check out @${cleanHandle}'s 3D focus companion, daily streak & compatibility on FoxPet AI!`;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "profile",
+      url: `https://foxdesk-ai.vercel.app/u/@${cleanHandle}`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 export default async function PublicProfilePage({
   params,

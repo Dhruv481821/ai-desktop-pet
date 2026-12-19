@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Coins,
+  Download,
   Flame,
   Music,
   Pause,
@@ -238,6 +239,109 @@ export default function FocusClient({
     } finally {
       setCompleting(false);
     }
+  };
+
+  const handleShareStoryCard = async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 1280;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 720, 1280);
+    grad.addColorStop(0, "#090d1a");
+    grad.addColorStop(0.5, "#151936");
+    grad.addColorStop(1, "#1e1224");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 720, 1280);
+
+    // Subtle radial glow behind pet
+    const glow = ctx.createRadialGradient(360, 440, 20, 360, 440, 240);
+    glow.addColorStop(0, "rgba(249,115,22,0.35)");
+    glow.addColorStop(1, "rgba(249,115,22,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(100, 180, 520, 520);
+
+    // Brand header
+    ctx.fillStyle = "#fb923c";
+    ctx.font = "bold 28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("FOXPET AI · FOCUS SESSION", 360, 110);
+
+    // Load pet image
+    await new Promise<void>((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        ctx.drawImage(img, 200, 240, 320, 320);
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = petImage;
+    });
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 46px sans-serif";
+    ctx.fillText(`${presetMinutes}m Deep Focus`, 360, 640);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "28px sans-serif";
+    const safeTask = (taskNote.trim() || "Focus Sprint").slice(0, 34);
+    ctx.fillText(`"${safeTask}" with ${petName}`, 360, 700);
+
+    // Stats pill
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(90, 770, 540, 110);
+    ctx.strokeStyle = "rgba(251,146,60,0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(90, 770, 540, 110);
+
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText(
+      `🔥 ${streak}d Streak   ·   Lv. ${economy.level}   ·   +${presetMinutes} Coins`,
+      360,
+      835
+    );
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "24px sans-serif";
+    ctx.fillText("Try free (1st 100 get 1 Free Pet):", 360, 1080);
+    ctx.fillStyle = "#fb923c";
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText("foxdesk-ai.vercel.app", 360, 1125);
+
+    const blob = await new Promise<Blob | null>((res) =>
+      canvas.toBlob(res, "image/png")
+    );
+    if (!blob) return;
+
+    const file = new File([blob], "foxpet-focus-story.png", {
+      type: "image/png",
+    });
+    if (
+      typeof navigator !== "undefined" &&
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "My FoxPet AI Focus Session",
+          text: `Just focused ${presetMinutes}m with ${petName}! Try FoxPet AI: https://foxdesk-ai.vercel.app`,
+        });
+        return;
+      } catch {
+        // fallback to download
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "foxpet-focus-story.png";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleShareMoment = async () => {
@@ -473,25 +577,35 @@ export default function FocusClient({
                 <Sparkles className="w-4 h-4" />
                 {rewardBanner}
               </p>
-              {isSignedIn && (
-                <div className="flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleShareMoment}
-                    disabled={sharedMoment}
-                    className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                  >
-                    <Share2 className="w-3.5 h-3.5 text-orange-400" />
-                    {sharedMoment ? "Shared to Feed ✓" : "Share Mini-Moment"}
-                  </button>
-                  <Link
-                    href="/feed"
-                    className="px-3.5 py-1.5 rounded-xl bg-orange-500/20 text-xs font-semibold text-orange-300"
-                  >
-                    View Feed →
-                  </Link>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleShareStoryCard()}
+                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Share Story Card
+                </button>
+                {isSignedIn && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleShareMoment}
+                      disabled={sharedMoment}
+                      className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-orange-400" />
+                      {sharedMoment ? "Shared to Feed ✓" : "Share Mini-Moment"}
+                    </button>
+                    <Link
+                      href="/feed"
+                      className="px-3.5 py-1.5 rounded-xl bg-orange-500/20 text-xs font-semibold text-orange-300"
+                    >
+                      View Feed →
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>
