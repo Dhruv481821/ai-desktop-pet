@@ -256,7 +256,7 @@ export default async function HomePage({
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {/* Hero Section */}
         <section className="pt-8 pb-8 px-4 sm:px-6 lg:px-10 xl:px-12 max-w-[1440px] mx-auto">
           <div className="rounded-3xl bg-white/[0.04] border border-white/10 px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16 lg:min-h-[460px] grid lg:grid-cols-[1.4fr_0.8fr] gap-8 items-center shadow-2xl">
@@ -447,15 +447,33 @@ export default async function HomePage({
         <FeedbackSection />
       </main>
 
-      <footer className="border-t border-white/10 py-8 px-4 sm:px-6 lg:px-10 xl:px-12 text-xs text-slate-400">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span>© 2026 FoxPet AI (foxpetai). All rights reserved.</span>
-          <div className="flex flex-wrap items-center gap-5">
+      <footer className="border-t border-white/10 py-8 px-4 sm:px-6 lg:px-10 xl:px-12 text-xs text-slate-300">
+        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <span>
+            © 2026 FoxPet AI (foxpetai) · Proprietor: Dhruv Sharma, India. All
+            rights reserved.
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/privacy" className="hover:text-white transition">
               Privacy Policy
             </Link>
             <Link href="/terms" className="hover:text-white transition">
               Terms &amp; Conditions
+            </Link>
+            <Link href="/refund-policy" className="hover:text-white transition">
+              Refund Policy
+            </Link>
+            <Link href="/cookie-policy" className="hover:text-white transition">
+              Cookie Policy
+            </Link>
+            <Link href="/unsubscribe" className="hover:text-white transition">
+              Unsubscribe
+            </Link>
+            <Link
+              href="/privacy#delete-data"
+              className="hover:text-white transition"
+            >
+              Delete Data
             </Link>
             <a href="#feedback" className="hover:text-white transition">
               Feedback

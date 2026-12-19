@@ -17,6 +17,7 @@ export default function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{
     type: "ok" | "err";
@@ -73,11 +74,23 @@ export default function AuthPage() {
     }
 
     if (mode === "signup") {
+      if (!ageConfirmed) {
+        setLoading(false);
+        setMessage({
+          type: "err",
+          text: "Please confirm you are 13+ years old (or have parent/guardian consent).",
+        });
+        return;
+      }
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
+          data: {
+            age_consent: true,
+            age_consent_at: new Date().toISOString(),
+          },
         },
       });
       setLoading(false);
@@ -233,6 +246,36 @@ export default function AuthPage() {
                   </button>
                 </div>
               </div>
+            )}
+
+            {mode === "signup" && (
+              <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={ageConfirmed}
+                  onChange={(e) => setAgeConfirmed(e.target.checked)}
+                  required
+                  className="mt-0.5 rounded border-white/25 bg-white/5 accent-orange-500"
+                />
+                <span>
+                  I confirm I am at least 13 years old (or have parent/guardian
+                  consent) and agree to the{" "}
+                  <Link
+                    href="/terms"
+                    className="text-orange-400 hover:text-orange-300 underline"
+                  >
+                    Terms
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/privacy"
+                    className="text-orange-400 hover:text-orange-300 underline"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
             )}
 
             <button

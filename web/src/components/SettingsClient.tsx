@@ -778,6 +778,36 @@ export default function SettingsClient({
                   </span>
                   <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
                 </Link>
+                <Link
+                  href="/refund-policy"
+                  className="flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-xl px-3 py-2 text-slate-200"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <RefreshCw className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                    Refund Policy
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/cookie-policy"
+                  className="flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-xl px-3 py-2 text-slate-200"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Shield className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                    Cookie Policy
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/unsubscribe"
+                  className="flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-xl px-3 py-2 text-slate-200"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Info className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+                    Email Unsubscribe
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                </Link>
                 <button
                   type="button"
                   onClick={() => void handleCheckUpdate()}
@@ -835,14 +865,39 @@ export default function SettingsClient({
           </Link>
 
           {isSignedIn && (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              Log Out
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      "Permanently delete your FoxPet AI account and all associated data? This cannot be undone."
+                    )
+                  ) {
+                    return;
+                  }
+                  const res = await fetch("/api/account/delete", {
+                    method: "POST",
+                  });
+                  if (res.ok) {
+                    window.location.href = "/";
+                  } else {
+                    alert("Could not delete account. Please try again.");
+                  }
+                }}
+                className="w-full py-2.5 rounded-2xl bg-white/5 hover:bg-rose-500/15 border border-rose-500/30 text-rose-300 font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                Delete Account &amp; Data
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                Log Out
+              </button>
+            </>
           )}
         </div>
       </div>

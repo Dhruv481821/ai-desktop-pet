@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import BootPreloader from "@/components/BootPreloader";
+import CookieConsentBanner from "@/components/CookieConsentBanner";
 import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
@@ -85,8 +86,15 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-full bg-[#090d1a] text-slate-100 flex flex-col selection:bg-orange-500/30">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[10000] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-orange-500 focus:text-slate-950 focus:font-bold focus:text-xs"
+        >
+          Skip to main content
+        </a>
         <BootPreloader />
         {children}
+        <CookieConsentBanner />
         <PwaManager />
       </body>
     </html>
